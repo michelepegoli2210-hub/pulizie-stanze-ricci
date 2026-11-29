@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.118.1";
+export const VERSIONE = "1.118.2";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -5801,7 +5801,7 @@ async function guardaAvviso() {
   if (a.dove === "messaggi") { S.vista = "oggi"; disegna(); window.scrollTo(0, 0); apriFoglio({ tipo: "postaSig", rif: String(a.rif || ""), avviso: a }); return; }
   if (a.dove === "manutenzione" && a.rif && S.manutenzione[a.rif]) { S.vista = "manutenzione"; disegna(); window.scrollTo(0, 0); apriFoglio({ tipo: "manutenzione", id: String(a.rif), avviso: a }); return; }   // 1.58.0
   // 1.108.0 (Michele, 20/11: «appena apro la notifica… Sofia segretaria… che mi propone di leggerlo»): la notifica di un'email apre quell'email
-  if (a.dove === "segreteria" && /^email_[A-Za-z0-9_-]{4,64}$/.test(String(a.rif || ""))) { S.vista = "segreteria"; disegna(); window.scrollTo(0, 0); apriFoglio({ tipo: "segrEmail", id: String(a.rif), daAvviso: Date.now() }); return; }
+  if (a.dove === "segreteria" && /^email_[A-Za-z0-9_-]{4,64}$/.test(String(a.rif || ""))) { segrApertaPerId(String(a.rif)); segrEmailPrendi(String(a.rif)); S.vista = "segreteria"; disegna(); window.scrollTo(0, 0); apriFoglio({ tipo: "segrEmail", id: String(a.rif), daAvviso: Date.now() }); return; }   // 1.118.2: toccarla è averla vista
   // 1.117.0: la notifica di un evento della zona («📍 In zona · …») apre la Segreteria su «Eventi», senza foglio sopra
   if (a.dove === "segreteria" && /^zona_[A-Za-z0-9_]{1,40}$/.test(String(a.rif || ""))) { S.vista = "segreteria"; S.segrTerr = "zev"; terrVistiTutti(); disegna(); window.scrollTo(0, 0); setTimeout(() => { try { segrScorriA(document.querySelector("#segrHero .sgt-zona"), 52); } catch (e) {} }, 700); return; }
   S.vista = VISTA_AVVISO[a.dove] || S.vista || "oggi"; disegna(); window.scrollTo(0, 0);
@@ -7256,9 +7256,45 @@ function segrAperteRecupera() {
     return n;
   } catch (e) { return 0; }
 }
+// 1.118.2 (Michele, 29/11/2026, sul telefono vero: «sto aprendo l'email, però questa cosa qua dura anche 5-6 minuti… la notifica
+// … non si toglie, non riesco a toglierla»). Toccata la notifica, il foglio aspettava che l'email arrivasse nel telefono, e
+// solo allora scriveva «aperta»: ma sul telefono la posta arriva prima dalla copia tenuta lì (senza l'email nuova) e il
+// database può metterci tanto. Adesso toccare la notifica di un'email È averla vista: si scrive subito, col solo nome
+// dell'email, senza aspettarla. Se l'email è già nel telefono vale la regola di sempre (segrApertaSegna).
+function segrApertaPerId(id) {
+  try {
+    id = String(id || "");
+    if (!/^email_[A-Za-z0-9_-]{4,64}$/.test(id) || !proprietario() || !S.db || typeof S.db.aggiorna !== "function") return false;
+    const p = (S.posta || {})[id]; if (p) return segrApertaSegna(p);
+    const dette = (S.aperteDette = S.aperteDette || new Map()), inCorso = (S.aperteInCorso = S.aperteInCorso || new Set());
+    if ((dette.get(id) || 0) >= 3 || inCorso.has(id)) return false;
+    dette.set(id, (dette.get(id) || 0) + 1); inCorso.add(id);
+    const q = new Date().toISOString();
+    Promise.resolve().then(() => S.db.aggiorna("posta", id, { aperta: q })).then(() => { dette.set(id, 3); }, (e) => { console.warn("email aperta:", e && e.message); }).then(() => { inCorso.delete(id); });
+    return true;
+  } catch (e) { return false; }
+}
+// L'email aperta dalla notifica non è ancora nel telefono: la si prende da sola dal database (una lettura), senza aspettare
+// tutta la posta. Resta in S.postaPrese, così una copia vecchia della posta che arriva dopo non la fa sparire (postaRicevuta).
+function segrEmailPrendi(id) {
+  try {
+    id = String(id || "");
+    if (!/^email_[A-Za-z0-9_-]{4,64}$/.test(id) || (S.posta || {})[id] || !S.db || typeof S.db.leggi !== "function") return false;
+    const prove = (S.emailProve = S.emailProve || new Map()); if (prove.get(id) === "va" || (Number(prove.get(id)) || 0) >= 4) return false;
+    const n = (Number(prove.get(id)) || 0) + 1; prove.set(id, "va");
+    Promise.resolve().then(() => S.db.leggi("posta", id)).then((d) => {
+      prove.set(id, n);
+      if (!d || d.chat !== "Email albergo") return;
+      S.postaPrese = { ...(S.postaPrese || {}), [id]: { ...d, id } };
+      if (!(S.posta || {})[id]) S.posta = { ...(S.posta || {}), [id]: S.postaPrese[id] };
+      const f = S.foglio; if (f && f.tipo === "segrEmail" && f.id === id) { if (f.daAvviso) S.foglio = { ...f, daAvviso: 0 }; disegnaFoglio(); disegna(); }
+    }, (e) => { prove.set(id, n); console.warn("email dalla notifica:", e && e.message); });
+    return true;
+  } catch (e) { return false; }
+}
 function foglioSegrEmail(f) {
   const p = (S.posta || {})[f.id];
-  if (!p && f.daAvviso && Date.now() - f.daAvviso < 25000) { segrEmailAttendi(); return `<div class="sge-foglio"><h3 class="sgf-ogg">Un attimo…</h3><p class="sgf-nota">Sto prendendo l'email.</p></div>`; }   // 1.108.0: aperta dalla notifica
+  if (!p && f.daAvviso && Date.now() - f.daAvviso < 25000) { segrEmailPrendi(f.id); segrEmailAttendi(); return `<div class="sge-foglio"><h3 class="sgf-ogg">Un attimo…</h3><p class="sgf-nota">Sto prendendo l'email.</p></div>`; }   // 1.108.0: aperta dalla notifica
   if (!p) return `<div class="sge-foglio"><h3 class="sgf-ogg">Email</h3><p class="sgf-nota">Questa email non c'è più: le tengo una settimana.</p></div>`;
   try { segrPrendiPrima(p); } catch (e) {}   // 1.110.0: gli allegati in sottofondo, così quando li tocchi sono già pronti
   try { if (segrVistaMetti(p.id)) setTimeout(() => { try { disegnaSegrHero(); barraSotto(); } catch (e) {} }, 0); } catch (e) {}   // 1.115.0
@@ -18758,6 +18794,7 @@ function scartaLettura() {
 }
 function postaRicevuta(m) {
   S.posta = m || {};
+  if (S.postaPrese) for (const [id, d] of Object.entries(S.postaPrese)) if (!S.posta[id]) S.posta[id] = d;   // 1.118.2: l'email presa da sola resta, anche se la posta arrivata è una copia di prima
   try { segrAperteRecupera(); } catch (e) {}   // 1.118.1: una volta per telefono
   for (const id of Object.keys(S.posta)) if (!postaArrivo.has(id)) { postaArrivo.set(id, Date.now()); ultimoArrivoPosta = Date.now(); }
   guardaPosta();

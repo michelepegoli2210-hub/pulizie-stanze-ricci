@@ -524,6 +524,13 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   una prenotazione». Il testo è quello della prima notifica: niente di nuovo da vedere.
   REGOLA: una cosa che si ripete finché lui non fa qualcosa deve avere sempre un modo per fermarla che esiste già sul
   telefono a cui arriva (se no a quel telefono non si manda) e una fine da sola.
+  1.118.2 (29/11, la prima prova sul telefono vero: «sto aprendo l'email, però dura anche 5-6 minuti… la notifica non si
+  toglie, non riesco a toglierla»): toccata la notifica l'app aspettava che l'email arrivasse nel telefono prima di
+  scrivere `aperta`; ma la posta arriva prima dalla copia tenuta nel telefono (Firestore con la copia locale, `db.js`) e
+  l'email nuova lì non c'è. Adesso toccare la notifica scrive subito `aperta` col solo nome dell'email
+  (`segrApertaPerId`, da `guardaAvviso`) e l'email si prende con una lettura sola (`segrEmailPrendi`, `S.postaPrese`).
+  REGOLA: il «l'ho vista» non deve MAI dipendere da qualcosa che deve prima arrivare nel telefono. E una cosa così va
+  provata sul telefono vero prima di dire che funziona: nelle prove finte la posta arrivava subito.
 
 ## Una versione nuova
 1. Le modifiche con uno script che sostituisce pezzi esatti e si ferma se il pezzo manca o c'è due volte. Commenti in

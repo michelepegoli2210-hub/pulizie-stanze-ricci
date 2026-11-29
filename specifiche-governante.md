@@ -3558,3 +3558,8 @@ Michele: «un piccolo codice QR vicino il portone… attraverso la telecamera no
   - Riparte solo sui telefoni con l'app aggiornata: un telefono con l'app di prima riceve solo la prima notifica (non saprebbe fermare le altre).
   - Le prenotazioni annullate e le altre email: una notifica sola, come prima.
   - Nell'app non cambia niente da vedere. Non è stata provata su un telefono vero: solo con telefono e giro finti.
+- **1.118.2** (29/11, Michele, alla prima prova sul telefono vero: «sto aprendo l'email, però questa cosa qua dura anche 5-6 minuti… la notifica, sono già 3 volte che mi arriva, forse 4, quindi non si toglie, non riesco a toglierla… dobbiamo assolutamente aggiustarla»):
+  - Era un errore: toccata la notifica, l'app restava su «Un attimo… Sto prendendo l'email» e, finché l'email non compariva, non diceva a Sofia che l'avevi vista. Così la notifica continuava a tornare.
+  - Adesso **toccare la notifica basta**: Sofia lo sa subito e non la rimanda più, anche se l'email ci mette a comparire.
+  - L'email toccata dalla notifica compare prima: l'app la va a prendere da sola, senza aspettare tutta la posta.
+  - La vibrazione: non dipende dall'app, la decide il telefono (va accesa nelle impostazioni delle notifiche del telefono).
