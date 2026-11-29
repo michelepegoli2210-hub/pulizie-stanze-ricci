@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.119.0";
+export const VERSIONE = "1.120.0";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -20002,7 +20002,15 @@ function karenSchedaBuona(o) {
   const pezzo = (p) => (p && num(p.da) && num(p.a) && p.a > p.da + 0.5) ? { da: p.da, a: p.a, gesti: (num(p.gesti) && p.gesti > p.da && p.gesti <= p.a) ? p.gesti : p.a } : null;
   if (!o || o.v !== 2) return null;
   const saluto = pezzo(o.saluto); if (!saluto) return null;
-  return { v: 2, saluto, risaluto: pezzo(o.risaluto) };
+  // 1.120.0: «ferma» = le cose che fa ogni tanto da sola (ogni pezzo parte e finisce nella posa di fronte); «ogni» = dopo quanti
+  // secondi, a caso tra i due numeri (se mancano: tra 25 e 45)
+  let ferma = null;
+  try {
+    const f = o.ferma, pezzi = f && Array.isArray(f.pezzi) ? f.pezzi.map(pezzo).filter(Boolean).slice(0, 12) : [];
+    if (pezzi.length) { const og = Array.isArray(f.ogni) ? f.ogni : [], da = Math.min(600, Math.max(3, num(og[0]) ? og[0] : 25)), fino = Math.min(900, Math.max(da, num(og[1]) ? og[1] : 45)); ferma = { pezzi, ogni: [da, fino] }; }
+  } catch (e) { ferma = null; }
+  // «figura»: «intera» = nei filmati c'è lei dalla testa ai piedi (la pagina le fa posto: la classe jv-intera)
+  return { v: 2, saluto, risaluto: pezzo(o.risaluto), ferma, intera: o.figura === "intera" };
 }
 const karenIndirizzo = (n) => new URL("karen-locale/" + n, location.href).href;
 function karenPacco() { try { return localStorage.getItem(KAREN_PACCO) === "1"; } catch (e) { return false; } }
@@ -20104,6 +20112,7 @@ function jvSaluta(tocco) {
   const sc = KAREN_URL.scheda || null, inPosa = !!JV_FILM.finito;
   if (sc && tocco === true && JV_FILM.pezzo && !inPosa && !v.paused && !v.ended) { if (JV.parla) jvFilmParla(true); return; }   // sta già salutando: non ricomincia da capo
   jvFilmFerma(); jvFilmGuarda(); JV_FILM.gesti = true;   // 1.102.0
+  jvFermaVia();   // 1.120.0
   const pz = sc ? ((tocco === true && sc.risaluto && inPosa) ? sc.risaluto : sc.saluto) : null;
   JV_FILM.pezzo = pz; JV_FILM.finito = false;
   // (se il filmato non parte, col pacco nuovo non resta di spalle: va alla posa di fronte)
@@ -20111,12 +20120,36 @@ function jvSaluta(tocco) {
   try { v.muted = true; v.currentTime = pz ? pz.da : 0; const p = v.play(); if (p && p.catch) p.catch(nonParte); } catch (e) { nonParte(); }
   if (JV.parla) jvFilmParla(true);
 }
+// 1.120.0 · DA FERMA OGNI TANTO FA UNA COSA DA SOLA (Michele, 29/11/2026: alla domanda «quando la tocchi?» ha scelto «ti manda
+// solo i baci, come adesso, e il giro di spalle lo fa ogni tanto da sola»; e: «falli fare sempre cose molto dolci, molto belle»).
+// I pezzi «ferma» della scheda (si gira di spalle e rifà il saluto; si accarezza la treccia…), uno alla volta, a turno, dopo
+// un tempo a caso tra i due numeri di «ogni». Ogni pezzo parte e finisce nella posa di fronte: niente salti. Solo quando Karen
+// è aperta sulla sua pagina, ferma e zitta, con lo schermo acceso: mai in un riquadro, con un foglio aperto o mentre ascolta.
+function jvFermaVia() { clearTimeout(JV_FILM.tf); JV_FILM.tfSu = false; }
+function jvFermaArma() {
+  jvFermaVia();
+  const sc = KAREN_URL.scheda; if (!sc || !sc.ferma || !JV.aperto) return;
+  const [da, fino] = sc.ferma.ogni;
+  JV_FILM.tfSu = true; JV_FILM.tf = setTimeout(jvFermaVai, (da + Math.random() * (fino - da)) * 1000);
+}
+function jvFermaVai() {
+  JV_FILM.tfSu = false;
+  const sc = KAREN_URL.scheda, x = jvFilmVideo();
+  if (!sc || !sc.ferma || !JV.aperto || !x || !x.s) return;
+  const libera = !JV.sez && !JV.foglio && !JV.parla && !JV.ascolta && !JV_FILM.parla && !JV_FILM.attesa && JV_FILM.finito && !x.f.hidden && !document.hidden && (x.s.paused || x.s.ended);
+  if (!libera) { jvFermaArma(); return; }   // non adesso: ci riprova dopo
+  const pezzi = sc.ferma.pezzi; JV_FILM.nf = (JV_FILM.nf + 1) % pezzi.length;
+  const pz = pezzi[JV_FILM.nf];
+  JV_FILM.pezzo = pz; JV_FILM.finito = false; JV_FILM.gesti = true;
+  const no = () => { JV_FILM.gesti = false; JV_FILM.finito = true; try { x.s.currentTime = pz.a; } catch (e) {} jvFermaArma(); };
+  try { x.s.muted = true; x.s.currentTime = pz.da; const p = x.s.play(); if (p && p.catch) p.catch(no); } catch (e) { no(); }
+}
 // 1.102.0 · LEI PARLA (Michele, 18/11: «ok però poi falla parlare anche»). Quando la voce di Jarvis parla (JV.parla) si vede il
 // filmato «parla» (.jv-fig-p, sopra al saluto, nello stesso posto), che gira in tondo: parte e finisce nella posa ferma, quindi
 // il giro non si vede. Il saluto ha la precedenza: mentre manda il bacio e mette i capelli (i primi JV_SALUTO_GESTI secondi) si
 // aspetta, poi lei parla. Quando la voce smette, una dissolvenza corta la riporta ferma (il saluto, finito, è sulla posa ferma).
 const JV_SALUTO_GESTI = 5.4;
-const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0, pezzo: null, finito: false };   // 1.119.0: pezzo = il pezzo del saluto che sta andando (dal pacco nuovo), finito = è arrivata alla posa ferma
+const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0, pezzo: null, finito: false, tf: 0, tfSu: false, nf: -1 };   // 1.120.0: tf = il conto alla rovescia della prossima cosa che fa da sola, nf = a che pezzo è arrivata   // 1.119.0: pezzo = il pezzo del saluto che sta andando (dal pacco nuovo), finito = è arrivata alla posa ferma
 function jvFilmVideo() { const f = document.getElementById("jvFigura"); if (!f) return null; return { f, s: f.querySelector("video.jv-fig-v"), p: f.querySelector("video.jv-fig-p") }; }
 // il saluto dice quando ha finito i gesti; il filmato «parla» che non c'è non si riprova
 function jvFilmGuarda() {
@@ -20130,6 +20163,7 @@ function jvFilmGuarda() {
         JV_FILM.finito = true;
         // il pezzo finisce prima della fine del filmato (dopo c'è il risaluto, che parte dalla stessa posa): si ferma lì
         if (!x.s.ended && pz.a < (x.s.duration || 1e9) - 0.2) { try { x.s.pause(); x.s.currentTime = pz.a; } catch (e) {} }
+        jvFermaArma();   // 1.120.0: adesso è ferma di fronte: tra un po' fa una cosa da sola
       }
       if (JV_FILM.gesti && (JV_FILM.finito || t >= pz.gesti)) { JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); } }
       return;
@@ -20646,7 +20680,7 @@ function jvFoglioHtml() {
 function jvFuoco() { setTimeout(() => { try { const t = document.getElementById("jvTesto"); if (t) t.focus(); } catch (e) {} }, 60); }
 function jarvisDisegna() {
   let el = document.getElementById("jarvis");
-  if (!JV.aperto) { if (el) { el.hidden = true; el.innerHTML = ""; el.classList.remove("jv-casa"); } document.body.classList.remove("con-jarvis"); return; }
+  if (!JV.aperto) { jvFermaVia(); if (el) { el.hidden = true; el.innerHTML = ""; el.classList.remove("jv-casa", "jv-intera"); } document.body.classList.remove("con-jarvis"); return; }   // 1.120.0: chiusa, non fa più niente da sola
   if (!el) { el = document.createElement("div"); el.id = "jarvis"; el.className = "jarvis"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", JV_NOME); document.body.appendChild(el); }
   el.hidden = false; document.body.classList.add("con-jarvis");
   const d = jarvisDati(), casa = !(JV.sez && JV_SEZ[JV.sez]);
@@ -20657,6 +20691,7 @@ function jarvisDisegna() {
     fig = document.createElement("div"); fig.id = "jvFigura"; fig.className = "jv-scena"; fig.setAttribute("aria-hidden", "true"); fig.innerHTML = jvFiguraHtml(); nuova = true;
     JV_FILM.parla = false; JV_FILM.attesa = false; JV_FILM.gesti = casa && !!fig.querySelector("video");   // 1.102.0: prima il saluto, poi parla
     JV_FILM.pezzo = null; JV_FILM.finito = false;   // 1.119.0
+    jvFermaVia(); JV_FILM.nf = -1;   // 1.120.0
     // la foto sotto si toglie quando il filmato ha il suo primo fotogramma (se no, mentre si muove, si vedrebbe lei ferma sotto)
     const v = fig.querySelector("video");
     if (v) { const pronto = () => fig.classList.add("film-pronto"); v.addEventListener("loadeddata", pronto, { once: true }); v.addEventListener("playing", pronto, { once: true }); v.addEventListener("error", () => { fig.classList.remove("film-pronto"); const i = fig.querySelector(".jv-fig-foto"); if (i && KAREN_URL.ferma) i.src = KAREN_URL.ferma; }, { once: true }); }   // 1.119.0: col pacco nuovo, la foto di fronte
@@ -20665,7 +20700,9 @@ function jarvisDisegna() {
   [...el.children].forEach(c => { if (c !== fig) c.remove(); });
   if (fig.parentNode !== el) el.prepend(fig);
   fig.hidden = !casa; el.classList.toggle("jv-casa", casa);
-  if (!casa) { const v = fig.querySelector("video"); if (v && !v.paused) try { v.pause(); } catch (e) {} jvFilmFerma(); }
+  el.classList.toggle("jv-intera", casa && !!(KAREN_URL.scheda && KAREN_URL.scheda.intera));   // 1.120.0: Karen tutta intera, dalla testa ai piedi
+  if (!casa) { const v = fig.querySelector("video"); if (v && !v.paused) try { v.pause(); } catch (e) {} jvFilmFerma(); jvFermaVia(); }
+  else if (!nuova && JV_FILM.pezzo && JV_FILM.finito && !JV_FILM.tfSu) jvFermaArma();   // 1.120.0: tornata sulla sua pagina, ferma: il conto riparte
   else if (!nuova) { const v = fig.querySelector("video.jv-fig-v"); if (v && v.paused && !v.ended && v.currentTime > 0 && !(JV_FILM.pezzo && JV_FILM.finito)) try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }   // 1.102.0: il saluto lasciato a metà riprende (1.119.0: non quello finito, fermo sulla posa)
   fig.insertAdjacentHTML("afterend", (casa ? jvCasaHtml(d) : jvSezioneHtml(d, JV.sez)) + jvTabHtml() + (JV.foglio ? jvFoglioHtml() : ""));
   const vn = document.getElementById("jvVeloce"); if (vn && vv) vn.value = vv; if (vn && vf) { try { vn.focus({ preventScroll: true }); if (vs) vn.setSelectionRange(vs[0], vs[1]); } catch (e) {} }

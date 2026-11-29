@@ -447,8 +447,25 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   Come si fa il pacco: `strumenti/karen2-chiave.py` (via il verde, fotogrammi interi), `karen2-fai.py` (il ritaglio 9:16
   `karen2_taglia.py`, il risaluto con la dissolvenza che scivola di `attacco.py`, la scheda), ffmpeg con
   `-force_key_frames` all'inizio dei pezzi, `fai-viso-jarvis.py`, `karen2-pacco.py`. I file di Karen MAI nel repository.
-  Da toccata NON si rigira di spalle (sarebbe un salto): per rifare il saluto intero anche da toccata serve un terzo
-  video (da ferma di fronte si gira di spalle), da mettere come pezzo prima del saluto.
+  Da toccata NON si rigira di spalle (sarebbe un salto): le rimanda solo i baci (scelta sua, sotto).
+  1.120.0, DA FERMA OGNI TANTO FA UNA COSA DA SOLA (Michele, 29/11, alla domanda «quando la tocchi?»: la 2, «solo i baci,
+  come adesso, e il giro di spalle lo fa ogni tanto da sola» · «falli fare sempre cose molto dolci, molto belle»). Nella
+  scheda `ferma: { ogni: [da, a], pezzi: [{ da, a, gesti }, …] }`: finito un pezzo (saluto, baci o uno di questi) dopo un
+  tempo a caso tra «da» e «a» secondi parte il pezzo dopo, a turno (`jvFermaArma`, `jvFermaVai`, `JV_FILM.tf/nf`). Ogni
+  pezzo parte e finisce nella posa di fronte, con qualche fotogramma fermo in testa e in coda e un fotogramma chiave
+  all'inizio. «Si gira di spalle» è un pezzo solo col saluto attaccato (di fronte → di spalle → di fronte coi baci).
+  Solo con Karen aperta sulla sua pagina, ferma e zitta, schermo acceso; mai in un riquadro, con un foglio o mentre ascolta.
+  I gesti di Karen: solo dolci (saluti, baci, sorrisi, la treccia).
+  TUTTA INTERA (Michele, 29/11: «questo filmato qui di Karen è molto bello, ha dei tacchi… io vorrei vederla tutta completa,
+  perché altrimenti non ha senso, viene troppo tagliata… facciamole vedere anche i piedi»; tra le foto ha scelto
+  «Grande»: «Grande, più grande la voglio»). I video di Flow sono già dalla testa ai piedi: il pacco si fa SENZA ritaglio, 720x1280
+  (`strumenti/karen3-fai.py`, poi `karen3-codifica.py`), e nella scheda c'è `figura: "intera"`: la pagina prende la classe
+  `jv-intera` (in fondo a `style.css`: `--jv-alto` quasi tutto lo schermo, dai capelli sotto la riga del titolo ai piedi
+  sopra il riquadro; `--jv-sotto` = quanto riquadro si vede sopra i tasti in basso quando apri: solo la maniglia, perché
+  la vuole la più grande possibile; NON rimpicciolirla). Un file senza `figura` (quello tagliato
+  sopra le ginocchia) si vede come prima. I fotogrammi chiave del filmato: all'inizio di ogni pezzo E dove ogni pezzo
+  finisce (`a`): lì l'app mette in pausa e torna a quel punto preciso; se non è un fotogramma chiave il telefono rifà
+  tutto il pezzo per niente. Dopo `a` ci vuole sempre almeno un terzo di secondo di posa ferma.
   Prossimi filmati (Michele: «di attività che si fa in palestra… di crescita, che gioca a scacchi, che risolve un cubo…
   deve stare la continuità del video… non si deve capire»): ognuno parte e finisce nella posa della foto, e si mettono in
   fila come quelli della prima pagina (attacchi, rientro lento), così da ferma fa una cosa dopo l'altra senza scatti.

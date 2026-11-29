@@ -11602,3 +11602,23 @@ body.segr-tastoni #segrHero .sgt.zev.aperta,body.segr-tastoni #segrHero .sgt.zav
 .av-fg:focus-visible{outline:3px solid #2f6fe0;outline-offset:2px}
 .av-fogli-t,.av-fg{font-family:"Andika","Atkinson Hyperlegible Next",system-ui,sans-serif}
 .av-cambia{opacity:.45;pointer-events:none}
+
+
+/* ============================================================================
+   1.120.0 · KAREN TUTTA INTERA (Michele, 29/11/2026: «questo filmato qui di Karen è molto bello, ha dei tacchi… io vorrei
+   vederla tutta completa, perché altrimenti non ha senso, viene troppo tagliata… facciamole vedere anche i piedi… è
+   un'immagine più completa»). Quando il file di Karen dice figura «intera» (la scheda jv-lei.json) nei suoi filmati c'è lei
+   dalla testa ai piedi (.jarvis.jv-intera): lei prende la pagina da sotto la riga del titolo fin quasi ai tasti in basso, e
+   il riquadro con le cose da fare comincia sotto i suoi piedi (si tira su col dito, come prima).
+   --jv-sotto = quanto riquadro si vede sopra i tasti in basso quando apri la pagina. Tra le foto (grande, più piccola,
+   com'è adesso) ha scelto: «Grande, più grande la voglio»: quindi la più grande che ci sta tutta, e del riquadro si vede
+   solo la maniglia.
+   I numeri: nel fotogramma (9:16) lei va dal 3,5% al 96,5% dell'altezza, cioè è alta .93 del fotogramma. Il fotogramma
+   comincia un po' SOPRA la riga del titolo (lì sopra la sua testa è vuoto): la punta dei capelli sta a 64 px, 4 px sotto
+   la riga del titolo. 141 = 64 + 4 di aria sotto i piedi + 73 dei tasti in basso. 176vw: il fotogramma non esce di lato.
+   Col file di prima (tagliata sopra le ginocchia) non cambia niente.
+   ============================================================================ */
+.jarvis.jv-intera{--jv-sotto:26px;--jv-alto:max(300px,min(calc((100vh - 141px - var(--jv-sotto)) / .93),176vw,1100px))}
+@supports (height:100dvh){.jarvis.jv-intera{--jv-alto:max(300px,min(calc((100dvh - 141px - var(--jv-sotto) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / .93),176vw,1100px))}}
+.jarvis.jv-intera>.jv-spazio{height:calc(var(--jv-alto) * .93 + 8px)}
+.jarvis.jv-intera #jvFigura .jv-fig-foto,.jarvis.jv-intera #jvFigura video.jv-fig-v,.jarvis.jv-intera #jvFigura video.jv-fig-p{top:calc(64px + env(safe-area-inset-top,0px) - var(--jv-alto) * .035)}
