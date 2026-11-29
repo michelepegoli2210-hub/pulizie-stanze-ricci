@@ -3563,3 +3563,10 @@ Michele: «un piccolo codice QR vicino il portone… attraverso la telecamera no
   - Adesso **toccare la notifica basta**: Sofia lo sa subito e non la rimanda più, anche se l'email ci mette a comparire.
   - L'email toccata dalla notifica compare prima: l'app la va a prendere da sola, senza aspettare tutta la posta.
   - La vibrazione: non dipende dall'app, la decide il telefono (va accesa nelle impostazioni delle notifiche del telefono).
+- **1.119.0** (29/11, Michele, coi due video nuovi di Karen col vestito nero: «farla partire da dietro, diciamo dalla parte girata, e che appunto nel frattempo dei 10 secondi inizia a girarsi e poi compare di davanti e non si deve vedere per niente lo stacco» · «quello di dietro lo devi sempre far vedere in modo tale che lei si giri e saluti e mandi sempre bacetti»):
+  - Karen nuova: quando la apri **parte di spalle e ti saluta, si gira, ti manda due baci e resta ferma di fronte**. Quando parla, parte da quella stessa posa: lo stacco non si vede.
+  - Quando la tocchi ed è ferma di fronte **ti rimanda i baci da lì**, senza saltare di colpo di spalle.
+  - Tutto questo adesso lo dice il file di Karen (karen.zip nuovo): la prossima Karen sarà solo un file nuovo da caricare. Il file di prima funziona come prima.
+  - Finché non carichi il file nuovo non cambia niente da vedere. Il file nuovo si carica solo con questa versione (una versione di prima dice che non è il file di Karen).
+  - In Altro, nel riquadro di Karen, c'è il tasto **«Carica un file nuovo di Karen»**: mette il file nuovo al posto di quello di adesso senza togliere prima Karen (il video di «Obiettivi fisici» resta).
+  - Il tasto «Prova: mandami un avviso» (Altro): la notifica di prova adesso si chiama «Prova · come una prenotazione», ogni volta che lo tocchi avvisa di nuovo e porta un'immagine grande (la casetta a matita con scritto PROVA). Serve a provare l'allarme del telefono con la parola delle prenotazioni vere e a vedere come il telefono fa vedere un'immagine grande (Michele, 29/11: «si deve vedere di più… potremmo ingigantire quello»).

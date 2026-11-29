@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.118.2";
+export const VERSIONE = "1.119.0";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -13109,7 +13109,7 @@ async function accendiAvvisiTelefono() {
   finally { accendoAvvisi = false; }
 }
 async function provaAvvisoTelefono() {
-  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Sofia", { body: "Prova: gli avvisi su questo telefono funzionano.", icon: "notifica-casa.png", badge: "badge-casa-96.png", tag: "sofia-prova", data: { push: true } }); toast("Guarda le notifiche del telefono"); }
+  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Prova · come una prenotazione", { body: "Prova: gli avvisi su questo telefono funzionano.", icon: "notifica-casa.png", badge: "badge-casa-96.png", tag: "sofia-prova", renotify: true, image: "notifica-grande-prova.webp", data: { push: true } }); toast("Guarda le notifiche del telefono"); }   // 1.119.0: «prenotazione» nel titolo (per provare l'allarme del telefono con la parola vera); renotify: ogni prova avvisa di nuovo; image: la casetta grande (Michele: «potremmo ingigantire quello»), per vedere come il telefono fa vedere un'immagine grande
   catch (e) { toast("Non riesco a mostrare l'avviso: " + String((e && e.message) || e).slice(0, 80)); }
 }
 function cardAvvisiTelefono() {
@@ -19989,6 +19989,21 @@ const JV_UNO = { impegni: "Cosa da fare", obiettivi: "Abitudine", idee: "Idea", 
 const KAREN_CACHE = "ricci-karen", KAREN_PACCO = "ricci_karen_pacco";
 const KAREN_FILE = { poster: ["jv-lei-3d.webp", "image/webp"], viso: ["jv-lei-viso.webp", "image/webp"], saluto: ["jv-lei-saluto-3d.webm", "video/webm"], parla: ["jv-lei-parla-3d.webm", "video/webm"] };
 const KAREN_URL = { pronto: false, manca: false };
+// 1.119.0 (Michele, 29/11/2026: «farla partire da dietro… inizia a girarsi e poi compare di davanti e non si deve vedere per
+// niente lo stacco»). IL PACCO NUOVO ha sei file: la «scheda» (jv-lei.json) che dice i pezzi del filmato del saluto, due foto
+// ferme (inizio = da dove parte il saluto, cioè di spalle; ferma = di fronte, per dove il filmato non si può), il viso e i due
+// filmati. La scheda: { v: 2, saluto: { da, a, gesti }, risaluto: { da, a, gesti } } in secondi dentro jv-lei-saluto-3d.webm.
+//   saluto   = quando apri Karen: da «da» ad «a» (lì si ferma: è la posa di fronte); fino a «gesti» non si passa a «parla»
+//   risaluto = quando la tocchi ed è ferma di fronte: parte dalla stessa posa, ti rimanda i baci, torna ferma (niente salto)
+// Il pacco di prima (KAREN_FILE, senza scheda) va come prima. Un'app di prima rifiuta il pacco nuovo (non ha jv-lei-3d.webp).
+const KAREN_FILE2 = { scheda: ["jv-lei.json", "application/json"], inizio: ["jv-lei-inizio.webp", "image/webp"], ferma: ["jv-lei-ferma.webp", "image/webp"], viso: ["jv-lei-viso.webp", "image/webp"], saluto: ["jv-lei-saluto-3d.webm", "video/webm"], parla: ["jv-lei-parla-3d.webm", "video/webm"] };
+function karenSchedaBuona(o) {
+  const num = (x) => typeof x === "number" && isFinite(x) && x >= 0 && x < 600;
+  const pezzo = (p) => (p && num(p.da) && num(p.a) && p.a > p.da + 0.5) ? { da: p.da, a: p.a, gesti: (num(p.gesti) && p.gesti > p.da && p.gesti <= p.a) ? p.gesti : p.a } : null;
+  if (!o || o.v !== 2) return null;
+  const saluto = pezzo(o.saluto); if (!saluto) return null;
+  return { v: 2, saluto, risaluto: pezzo(o.risaluto) };
+}
 const karenIndirizzo = (n) => new URL("karen-locale/" + n, location.href).href;
 function karenPacco() { try { return localStorage.getItem(KAREN_PACCO) === "1"; } catch (e) { return false; } }
 // 1.106.0 (Michele: «premo la casetta ma non va»): Karen accesa ma il suo file non ancora su questo telefono. Allora la casetta
@@ -20007,16 +20022,21 @@ async function karenPrepara() {
   if (KAREN_URL.pronto) return !KAREN_URL.manca;
   let c = null; try { c = await caches.open(KAREN_CACHE); } catch (e) { c = null; }
   let manca = !c;
-  for (const [k, [n]] of Object.entries(KAREN_FILE)) {
-    if (KAREN_URL[k]) continue;
+  // 1.119.0: il pacco nuovo si riconosce dalla scheda
+  let scheda = null;
+  try { const r = c ? await c.match(karenIndirizzo(KAREN_FILE2.scheda[0])) : null; if (r) scheda = karenSchedaBuona(await r.json()); } catch (e) { scheda = null; }
+  for (const [k, [n]] of Object.entries(scheda ? KAREN_FILE2 : KAREN_FILE)) {
+    if (k === "scheda" || KAREN_URL[k]) continue;
     try { const r = c ? await c.match(karenIndirizzo(n)) : null; if (r) KAREN_URL[k] = URL.createObjectURL(await r.blob()); else manca = true; } catch (e) { manca = true; }
   }
+  if (scheda && KAREN_URL.inizio) { KAREN_URL.poster = KAREN_URL.inizio; if (!manca) KAREN_URL.scheda = scheda; }   // la foto di prima del filmato è quella da cui il saluto parte
   try { const r = c ? await c.match(karenIndirizzo("fisici")) : null; if (r && !KAREN_URL.fisici) { const b = await r.blob(); KAREN_URL.fisici = URL.createObjectURL(b); KAREN_URL.fisiciTipo = r.headers.get("Content-Type") || b.type || ""; } } catch (e) {}
   KAREN_URL.pronto = true; KAREN_URL.manca = manca;
   return !manca;
 }
 function karenLibera() {
-  for (const k of [...Object.keys(KAREN_FILE), "fisici"]) if (KAREN_URL[k]) { try { URL.revokeObjectURL(KAREN_URL[k]); } catch (e) {} delete KAREN_URL[k]; }
+  delete KAREN_URL.scheda;   // 1.119.0
+  for (const k of [...new Set([...Object.keys(KAREN_FILE), ...Object.keys(KAREN_FILE2), "fisici"])]) if (KAREN_URL[k]) { try { URL.revokeObjectURL(KAREN_URL[k]); } catch (e) {} delete KAREN_URL[k]; }
   delete KAREN_URL.fisiciTipo; KAREN_URL.pronto = false; KAREN_URL.manca = false;
 }
 // lo zip del pacco: senza compressione (strumento fuori dal sito); i nomi sono quelli di KAREN_FILE
@@ -20032,9 +20052,19 @@ function karenZip(u8) {
 }
 async function karenCarica(file) {
   const f = karenZip(new Uint8Array(await file.arrayBuffer()));
-  if (Object.values(KAREN_FILE).some(([n]) => !f[n] || !f[n].length)) throw new Error("mancano");
+  // 1.119.0: con la scheda è il pacco nuovo (e la scheda deve essere buona), senza è quello di prima
+  let lista = KAREN_FILE, altra = KAREN_FILE2;
+  const sc = f[KAREN_FILE2.scheda[0]];
+  if (sc && sc.length) {
+    let buona = null; try { buona = karenSchedaBuona(JSON.parse(new TextDecoder().decode(sc))); } catch (e) { buona = null; }
+    if (!buona) throw new Error("scheda");
+    lista = KAREN_FILE2; altra = KAREN_FILE;
+  }
+  if (Object.values(lista).some(([n]) => !f[n] || !f[n].length)) throw new Error("mancano");
   const c = await caches.open(KAREN_CACHE);
-  for (const [n, tipo] of Object.values(KAREN_FILE)) await c.put(karenIndirizzo(n), new Response(new Blob([f[n]], { type: tipo }), { headers: { "Content-Type": tipo } }));
+  for (const [n, tipo] of Object.values(lista)) await c.put(karenIndirizzo(n), new Response(new Blob([f[n]], { type: tipo }), { headers: { "Content-Type": tipo } }));
+  const tenuti = new Set(Object.values(lista).map(([n]) => n));
+  for (const [n] of Object.values(altra)) if (!tenuti.has(n)) { try { await c.delete(karenIndirizzo(n)); } catch (e) {} }
   try { localStorage.setItem(KAREN_PACCO, "1"); localStorage.setItem(JV_ACCESO, "1"); } catch (e) {}
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // che il telefono non la butti via per fare spazio
   karenLibera();
@@ -20064,13 +20094,21 @@ function jvFiguraHtml() {
   // 1.104.0: dal pacco nel telefono (blob:); i filmati solo dove il webm trasparente va da sé (il telefono di Michele)
   if (!KAREN_URL.poster) return "";
   let film = false; try { film = sofia3d() && ALFA_OK === "si" && !!KAREN_URL.saluto; } catch (e) {}
-  return `<img class="jv-fig-foto" src="${KAREN_URL.poster}" alt="">${film ? `<video class="jv-fig-v" muted playsinline preload="auto" disablepictureinpicture src="${KAREN_URL.saluto}"></video>${KAREN_URL.parla ? `<video class="jv-fig-p" muted playsinline loop preload="auto" disablepictureinpicture src="${KAREN_URL.parla}"></video>` : ""}` : ""}`;
+  return `<img class="jv-fig-foto" src="${(!film && KAREN_URL.ferma) || KAREN_URL.poster}" alt="">${film ? `<video class="jv-fig-v" muted playsinline preload="auto" disablepictureinpicture src="${KAREN_URL.saluto}"></video>${KAREN_URL.parla ? `<video class="jv-fig-p" muted playsinline loop preload="auto" disablepictureinpicture src="${KAREN_URL.parla}"></video>` : ""}` : ""}`;
 }
 // il saluto: dall'inizio (quando apri Jarvis e quando la tocchi); finito, resta ferma sull'ultimo fotogramma (la posa della foto)
-function jvSaluta() {
+// 1.119.0: col pacco nuovo il saluto è a pezzi (la scheda, KAREN_URL.scheda). tocco = l'hai toccata tu (o ha finito il cronometro):
+// se è ferma di fronte ti rimanda i baci da lì (il «risaluto»), se sta già salutando continua; quando apri Karen, il saluto intero.
+function jvSaluta(tocco) {
   const v = document.querySelector("#jvFigura video.jv-fig-v"); if (!v) return;
+  const sc = KAREN_URL.scheda || null, inPosa = !!JV_FILM.finito;
+  if (sc && tocco === true && JV_FILM.pezzo && !inPosa && !v.paused && !v.ended) { if (JV.parla) jvFilmParla(true); return; }   // sta già salutando: non ricomincia da capo
   jvFilmFerma(); jvFilmGuarda(); JV_FILM.gesti = true;   // 1.102.0
-  try { v.muted = true; v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => { JV_FILM.gesti = false; }); } catch (e) { JV_FILM.gesti = false; }
+  const pz = sc ? ((tocco === true && sc.risaluto && inPosa) ? sc.risaluto : sc.saluto) : null;
+  JV_FILM.pezzo = pz; JV_FILM.finito = false;
+  // (se il filmato non parte, col pacco nuovo non resta di spalle: va alla posa di fronte)
+  const nonParte = () => { JV_FILM.gesti = false; if (pz) { JV_FILM.finito = true; try { v.currentTime = pz.a; } catch (e) {} } };
+  try { v.muted = true; v.currentTime = pz ? pz.da : 0; const p = v.play(); if (p && p.catch) p.catch(nonParte); } catch (e) { nonParte(); }
   if (JV.parla) jvFilmParla(true);
 }
 // 1.102.0 · LEI PARLA (Michele, 18/11: «ok però poi falla parlare anche»). Quando la voce di Jarvis parla (JV.parla) si vede il
@@ -20078,13 +20116,26 @@ function jvSaluta() {
 // il giro non si vede. Il saluto ha la precedenza: mentre manda il bacio e mette i capelli (i primi JV_SALUTO_GESTI secondi) si
 // aspetta, poi lei parla. Quando la voce smette, una dissolvenza corta la riporta ferma (il saluto, finito, è sulla posa ferma).
 const JV_SALUTO_GESTI = 5.4;
-const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0 };
+const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0, pezzo: null, finito: false };   // 1.119.0: pezzo = il pezzo del saluto che sta andando (dal pacco nuovo), finito = è arrivata alla posa ferma
 function jvFilmVideo() { const f = document.getElementById("jvFigura"); if (!f) return null; return { f, s: f.querySelector("video.jv-fig-v"), p: f.querySelector("video.jv-fig-p") }; }
 // il saluto dice quando ha finito i gesti; il filmato «parla» che non c'è non si riprova
 function jvFilmGuarda() {
   const x = jvFilmVideo(); if (!x || !x.s || x.s._jvGuarda) return;
   x.s._jvGuarda = true;
-  const fine = () => { if (!JV_FILM.gesti || (x.s.currentTime < JV_SALUTO_GESTI && !x.s.ended)) return; JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); } };
+  const fine = () => {
+    const pz = JV_FILM.pezzo;
+    if (pz) {   // 1.119.0: il pezzo dice dove finisce e fino a quando sono gesti
+      const t = x.s.currentTime;
+      if (!JV_FILM.finito && (x.s.ended || t >= pz.a - 0.03)) {
+        JV_FILM.finito = true;
+        // il pezzo finisce prima della fine del filmato (dopo c'è il risaluto, che parte dalla stessa posa): si ferma lì
+        if (!x.s.ended && pz.a < (x.s.duration || 1e9) - 0.2) { try { x.s.pause(); x.s.currentTime = pz.a; } catch (e) {} }
+      }
+      if (JV_FILM.gesti && (JV_FILM.finito || t >= pz.gesti)) { JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); } }
+      return;
+    }
+    if (!JV_FILM.gesti || (x.s.currentTime < JV_SALUTO_GESTI && !x.s.ended)) return; JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); }
+  };
   x.s.addEventListener("timeupdate", fine); x.s.addEventListener("ended", fine);
   x.s.addEventListener("error", () => { JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); } });
   if (x.p) x.p.addEventListener("error", () => { JV_FILM.rotto = true; jvFilmFerma(); });
@@ -20113,7 +20164,7 @@ function jvFilmParla(si) {
   if (!JV_FILM.parla) return;
   JV_FILM.parla = false;
   // torna ferma: il saluto finito è già sulla posa ferma; se era rimasto fermo a metà, va all'ultimo fotogramma
-  try { if (s.paused && !s.ended && s.duration) s.currentTime = Math.max(0, s.duration - 0.05); } catch (e) {}
+  try { if (s.paused && !s.ended && s.duration && !(JV_FILM.pezzo && JV_FILM.finito)) { s.currentTime = Math.max(0, s.duration - 0.05); if (JV_FILM.pezzo) JV_FILM.finito = true; } } catch (e) {}   // 1.119.0: col pacco nuovo, ferma alla fine di un pezzo, è già sulla posa
   f.classList.remove("parla-film");
   clearTimeout(JV_FILM.t); JV_FILM.t = setTimeout(() => { if (!JV_FILM.parla) try { p.pause(); } catch (e) {} }, 450);
 }
@@ -20272,7 +20323,8 @@ function cardJarvisAltro() {
     <p class="small" style="margin:0 0 8px">La tua pagina personale: le cose da fare di oggi, gli impegni, gli obiettivi, le idee. Si apre dalla <b>casetta in alto nella prima pagina</b>, accanto a «Le Stanze di Ricci». ${nome} e le tue cose stanno <b>solo su questo telefono</b>: gli altri non le vedono. Per la sveglia esce solo il giorno e l'ora, non che cosa devi fare. È gratis.</p>
     <label class="giro-sw"><span>${nome} su questo telefono</span><input type="checkbox" data-jarvis-sw ${on ? "checked" : ""}></label>
     ${on ? `<div class="jv-altro-t"><button type="button" class="jv-altro-b oro" data-jarvis-apri>Apri ${nome} ›</button></div>` : ""}
-    <button type="button" class="karen-togli" data-karen-togli>Togli ${nome} da questo telefono</button></section>`;
+    <div class="jv-altro-t"><label class="jv-altro-b karen-carica karen-cambia">📂 Carica un file nuovo di ${nome}<input type="file" data-karen-file hidden></label></div>
+    <button type="button" class="karen-togli" data-karen-togli>Togli ${nome} da questo telefono</button></section>`;   // 1.119.0: «Carica un file nuovo» (il video di «Obiettivi fisici» resta)
 }
 // «09:00» → «9», «09:30» → «9:30» (così si legge e si dice bene)
 const jvOra = (hhmm) => { const h = Number(String(hhmm).slice(0, 2)), m = String(hhmm).slice(3, 5); return m === "00" ? String(h) : `${h}:${m}`; };
@@ -20503,7 +20555,7 @@ function jvFocusFine() {
   try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {}
   // la notifica, se il permesso c'è (sul telefono e sull'orologio); toccata, apre Jarvis
   try { if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification("⏱ Concentrazione finita", { body: frase, icon: "notifica-sveglia.png", badge: "badge-casa-96.png", tag: "jarvis-focus", data: { jarvis: true } })).catch(() => {}); } catch (e) {}
-  if (JV.aperto) { if (!JV.sez) jvSaluta(); jarvisDici(frase); }
+  if (JV.aperto) { if (!JV.sez) jvSaluta(true); jarvisDici(frase); }
   else { try { toast("⏱ " + frase); } catch (e) {} }
 }
 setTimeout(() => { try { jvFocusArma(); } catch (e) {} }, 3000);   // riaprendo l'app il cronometro continua (o dice che è finito)
@@ -20604,20 +20656,21 @@ function jarvisDisegna() {
   if (!fig || fig.parentNode !== el) {
     fig = document.createElement("div"); fig.id = "jvFigura"; fig.className = "jv-scena"; fig.setAttribute("aria-hidden", "true"); fig.innerHTML = jvFiguraHtml(); nuova = true;
     JV_FILM.parla = false; JV_FILM.attesa = false; JV_FILM.gesti = casa && !!fig.querySelector("video");   // 1.102.0: prima il saluto, poi parla
+    JV_FILM.pezzo = null; JV_FILM.finito = false;   // 1.119.0
     // la foto sotto si toglie quando il filmato ha il suo primo fotogramma (se no, mentre si muove, si vedrebbe lei ferma sotto)
     const v = fig.querySelector("video");
-    if (v) { const pronto = () => fig.classList.add("film-pronto"); v.addEventListener("loadeddata", pronto, { once: true }); v.addEventListener("playing", pronto, { once: true }); v.addEventListener("error", () => fig.classList.remove("film-pronto"), { once: true }); }
+    if (v) { const pronto = () => fig.classList.add("film-pronto"); v.addEventListener("loadeddata", pronto, { once: true }); v.addEventListener("playing", pronto, { once: true }); v.addEventListener("error", () => { fig.classList.remove("film-pronto"); const i = fig.querySelector(".jv-fig-foto"); if (i && KAREN_URL.ferma) i.src = KAREN_URL.ferma; }, { once: true }); }   // 1.119.0: col pacco nuovo, la foto di fronte
   }
   const vi = document.getElementById("jvVeloce"), vv = vi ? vi.value : "", vf = !!vi && document.activeElement === vi, vs = vf ? [vi.selectionStart, vi.selectionEnd] : null;   // 1.100.0
   [...el.children].forEach(c => { if (c !== fig) c.remove(); });
   if (fig.parentNode !== el) el.prepend(fig);
   fig.hidden = !casa; el.classList.toggle("jv-casa", casa);
   if (!casa) { const v = fig.querySelector("video"); if (v && !v.paused) try { v.pause(); } catch (e) {} jvFilmFerma(); }
-  else if (!nuova) { const v = fig.querySelector("video.jv-fig-v"); if (v && v.paused && !v.ended && v.currentTime > 0) try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }   // 1.102.0: il saluto lasciato a metà riprende
+  else if (!nuova) { const v = fig.querySelector("video.jv-fig-v"); if (v && v.paused && !v.ended && v.currentTime > 0 && !(JV_FILM.pezzo && JV_FILM.finito)) try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }   // 1.102.0: il saluto lasciato a metà riprende (1.119.0: non quello finito, fermo sulla posa)
   fig.insertAdjacentHTML("afterend", (casa ? jvCasaHtml(d) : jvSezioneHtml(d, JV.sez)) + jvTabHtml() + (JV.foglio ? jvFoglioHtml() : ""));
   const vn = document.getElementById("jvVeloce"); if (vn && vv) vn.value = vv; if (vn && vf) { try { vn.focus({ preventScroll: true }); if (vs) vn.setSelectionRange(vs[0], vs[1]); } catch (e) {} }
   jarvisStato();
-  if (nuova && casa) requestAnimationFrame(jvSaluta);
+  if (nuova && casa) requestAnimationFrame(() => jvSaluta());   // 1.119.0: senza «tocco» (prima gli arrivava l'ora del fotogramma)
 }
 function jarvisApri() {
   if (!jarvisPuo()) { if (!JV.aperto && jarvisSenzaPacco()) karenGuida(); return; }   // 1.106.0: senza il file, al tasto per caricarlo
@@ -20805,7 +20858,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (q("[data-jv-muto]")) { try { if (jvMuto()) localStorage.removeItem(JV_MUTO); else localStorage.setItem(JV_MUTO, "1"); } catch (er) {} if (jvMuto()) jarvisZitto(); jarvisDisegna(); return; }
-  if (q("[data-jv-parla]")) { if (JV.parla) jarvisZitto(); else { jvSaluta(); jarvisDici(jvBriefing(true)); } return; }
+  if (q("[data-jv-parla]")) { if (JV.parla) jarvisZitto(); else { jvSaluta(true); jarvisDici(jvBriefing(true)); } return; }
   if (q("[data-jv-veloce]")) { jvVeloce(); return; }   // 1.100.0
   if (q("[data-jv-porta-oggi]")) { jvPortaAOggi(); return; }
   if ((x = q("[data-jv-stella]"))) { jvStella(x.dataset.jvStella); return; }

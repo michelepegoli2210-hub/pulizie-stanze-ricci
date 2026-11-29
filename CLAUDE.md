@@ -432,6 +432,23 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   invisibile sopra non deve mai sparire mentre Karen è accesa. Senza il file (`jarvisSenzaPacco`) porta in Altro al tasto
   «Carica il file di Karen» in giallo (`karenGuida`, `KAREN_GUIDA`); caricato il file, Karen si apre da sola; segno «caricato»
   senza i file nel telefono → si toglie il segno e si torna lì. `jarvisApri` non resta mai a metà (disegno rotto → chiude).
+  1.119.0, IL PACCO NUOVO DI KAREN (Michele, 29/11, coi video del vestito nero: «farla partire da dietro… inizia a girarsi e
+  poi compare di davanti e non si deve vedere per niente lo stacco» · «quello di dietro lo devi sempre far vedere… si giri
+  e saluti e mandi sempre bacetti»). Il pacco nuovo ha SEI file (`KAREN_FILE2`): la «scheda» `jv-lei.json`
+  (`{ v: 2, saluto: { da, a, gesti }, risaluto: { da, a, gesti } }`, secondi dentro `jv-lei-saluto-3d.webm`), le foto ferme
+  `jv-lei-inizio.webp` (da dove parte il saluto: di spalle) e `jv-lei-ferma.webp` (di fronte, dove il filmato non si può),
+  il viso e i due filmati. Aperta Karen va il pezzo `saluto` e si FERMA ad `a` (la posa di fronte); toccata da ferma va il
+  `risaluto` (parte dalla stessa posa: i baci senza saltare di spalle); fino a `gesti` non si passa a «parla»
+  (`jvSaluta(tocco)`, `JV_FILM.pezzo`, `JV_FILM.finito`, `karenSchedaBuona`). Nel filmato del saluto i fotogrammi chiave
+  stanno all'inizio di ogni pezzo. Il pacco di prima (4 file, `KAREN_FILE`) va come prima; un'app di prima RIFIUTA il
+  pacco nuovo (gli manca `jv-lei-3d.webp`): è voluto. La prossima Karen è solo un file nuovo: l'app non si tocca.
+  In Altro, con Karen già caricata, «Carica un file nuovo di Karen» (`label.karen-cambia`) lo mette al posto di quello di
+  adesso; «Togli Karen» cancella anche il video di «Obiettivi fisici», questo no.
+  Come si fa il pacco: `strumenti/karen2-chiave.py` (via il verde, fotogrammi interi), `karen2-fai.py` (il ritaglio 9:16
+  `karen2_taglia.py`, il risaluto con la dissolvenza che scivola di `attacco.py`, la scheda), ffmpeg con
+  `-force_key_frames` all'inizio dei pezzi, `fai-viso-jarvis.py`, `karen2-pacco.py`. I file di Karen MAI nel repository.
+  Da toccata NON si rigira di spalle (sarebbe un salto): per rifare il saluto intero anche da toccata serve un terzo
+  video (da ferma di fronte si gira di spalle), da mettere come pezzo prima del saluto.
   Prossimi filmati (Michele: «di attività che si fa in palestra… di crescita, che gioca a scacchi, che risolve un cubo…
   deve stare la continuità del video… non si deve capire»): ognuno parte e finisce nella posa della foto, e si mettono in
   fila come quelli della prima pagina (attacchi, rientro lento), così da ferma fa una cosa dopo l'altra senza scatti.
