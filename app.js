@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.121.0";
+export const VERSIONE = "1.122.0";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -19994,7 +19994,7 @@ const JV_SVEGLIA = "ricci_jarvis_sveglia", JV_SV_FUORI = "ricci_jarvis_sveglie_f
 // sveglia all'ora giusta («ricordami», «avvisami», «svegliami», anche dopo il quando: «alle 18 ricordami di…»)
 const JV_PRIMA_MS = 10 * 60000, JV_PRESTO_MS = 13 * 60000;
 const JV_VERBO_SVEGLIA = /(^|[\s,;:.!])(?:ricordamel[oaie]|ricordami|ricordarmel[oaie]|ricordarmi|avvisami|svegliami|fammi ricordare)(?=$|[\s,;:.!])/i;
-const JV = { aperto: false, sez: "", dice: "", parla: false, ascolta: false, foglio: null, rec: null, giro: 0, svOk: false, svPrimo: false, file: false };   // 1.121.0: file = «Il file di Karen» aperto, in fondo alla sua pagina
+const JV = { aperto: false, sez: "", dice: "", parla: false, ascolta: false, foglio: null, rec: null, giro: 0, svOk: false, svPrimo: false, file: false, voceT: 0 };   // 1.121.0: file = «Il file di Karen» aperto, in fondo alla sua pagina
 const JV_SEZ = { impegni: ["🗓️", "Prossimi"], obiettivi: ["🔥", "Abitudini"], idee: ["💡", "Idee"], traguardi: ["🏁", "Traguardi"], piano: ["🗺️", "Il mio piano"], fisici: ["🏝️", "Obiettivi fisici"] };   // 1.100.0: i nomi dei tasti in basso · 1.104.0: «Obiettivi fisici» (nascosta)
 const JV_UNO = { impegni: "Cosa da fare", obiettivi: "Abitudine", idee: "Idea", piano: "Nel mio piano", traguardi: "Traguardo", fisici: "Obiettivo fisico" };
 // 1.99.0 (Michele, 18/11: «al posto della galassia… un bel video di sofia personal treiner che mi saluta e mi manda bacini di
@@ -20027,7 +20027,8 @@ const KAREN_URL = { pronto: false, manca: false };
 const KAREN_FILE2 = { scheda: ["jv-lei.json", "application/json"], inizio: ["jv-lei-inizio.webp", "image/webp"], ferma: ["jv-lei-ferma.webp", "image/webp"], viso: ["jv-lei-viso.webp", "image/webp"], saluto: ["jv-lei-saluto-3d.webm", "video/webm"], parla: ["jv-lei-parla-3d.webm", "video/webm"] };
 function karenSchedaBuona(o) {
   const num = (x) => typeof x === "number" && isFinite(x) && x >= 0 && x < 600;
-  const pezzo = (p) => (p && num(p.da) && num(p.a) && p.a > p.da + 0.5) ? { da: p.da, a: p.a, gesti: (num(p.gesti) && p.gesti > p.da && p.gesti <= p.a) ? p.gesti : p.a } : null;
+  // 1.122.0: baci = il pezzo finisce già coi baci (il giro di spalle col saluto): toccata lì, dopo non ne manda altri
+  const pezzo = (p) => (p && num(p.da) && num(p.a) && p.a > p.da + 0.5) ? { da: p.da, a: p.a, gesti: (num(p.gesti) && p.gesti > p.da && p.gesti <= p.a) ? p.gesti : p.a, baci: p.baci === true } : null;
   if (!o || o.v !== 2) return null;
   const saluto = pezzo(o.saluto); if (!saluto) return null;
   // 1.120.0: «ferma» = le cose che fa ogni tanto da sola (ogni pezzo parte e finisce nella posa di fronte); «ogni» = dopo quanti
@@ -20035,7 +20036,7 @@ function karenSchedaBuona(o) {
   let ferma = null;
   try {
     const f = o.ferma, pezzi = f && Array.isArray(f.pezzi) ? f.pezzi.map(pezzo).filter(Boolean).slice(0, 12) : [];
-    if (pezzi.length) { const og = Array.isArray(f.ogni) ? f.ogni : [], da = Math.min(600, Math.max(3, num(og[0]) ? og[0] : 25)), fino = Math.min(900, Math.max(da, num(og[1]) ? og[1] : 45)); ferma = { pezzi, ogni: [da, fino] }; }
+    if (pezzi.length) { const og = Array.isArray(f.ogni) ? f.ogni : [], da = Math.min(600, Math.max(0, num(og[0]) ? og[0] : 25)), fino = Math.min(900, Math.max(da, num(og[1]) ? og[1] : 45)); ferma = { pezzi, ogni: [da, fino] }; }   // 1.122.0: anche zero (prima almeno 3): i pezzi in fila senza pause, così non resta mai immobile
   } catch (e) { ferma = null; }
   // «figura»: «intera» = nei filmati c'è lei dalla testa ai piedi (la pagina le fa posto: la classe jv-intera)
   return { v: 2, saluto, risaluto: pezzo(o.risaluto), ferma, intera: o.figura === "intera" };
@@ -20140,9 +20141,14 @@ function jvFiguraHtml() {
 function jvSaluta(tocco) {
   const v = document.querySelector("#jvFigura video.jv-fig-v"); if (!v) return;
   const sc = KAREN_URL.scheda || null, inPosa = !!JV_FILM.finito;
-  if (sc && tocco === true && JV_FILM.pezzo && !inPosa && !v.paused && !v.ended) { if (JV.parla) jvFilmParla(true); return; }   // sta già salutando: non ricomincia da capo
+  if (sc && tocco === true && JV_FILM.pezzo && !inPosa && !v.paused && !v.ended) {   // sta già salutando: non ricomincia da capo
+    // 1.122.0 (Michele, 30/11/2026: «sta ancora troppo ferma»: adesso si muove sempre, quindi quasi ogni tocco la trova a metà
+    // di un gesto): finisce il gesto, senza salti, e SUBITO DOPO ti manda i baci. Non se il gesto finisce già coi baci.
+    if (JV_FILM.daSola && !JV_FILM.pezzo.baci && sc.risaluto) JV_FILM.bacio = true;
+    if (JV.parla) jvFilmParla(true); return;
+  }
   jvFilmFerma(); jvFilmGuarda(); JV_FILM.gesti = true;   // 1.102.0
-  jvFermaVia();   // 1.120.0
+  jvFermaVia(); JV_FILM.bacio = false; JV_FILM.daSola = false;   // 1.120.0 · 1.122.0
   const pz = sc ? ((tocco === true && sc.risaluto && inPosa) ? sc.risaluto : sc.saluto) : null;
   JV_FILM.pezzo = pz; JV_FILM.finito = false;
   // (se il filmato non parte, col pacco nuovo non resta di spalle: va alla posa di fronte)
@@ -20156,22 +20162,22 @@ function jvSaluta(tocco) {
 // un tempo a caso tra i due numeri di «ogni». Ogni pezzo parte e finisce nella posa di fronte: niente salti. Solo quando Karen
 // è aperta sulla sua pagina, ferma e zitta, con lo schermo acceso: mai in un riquadro, con un foglio aperto o mentre ascolta.
 function jvFermaVia() { clearTimeout(JV_FILM.tf); JV_FILM.tfSu = false; }
-function jvFermaArma() {
+function jvFermaArma(almeno) {   // 1.122.0: «almeno» millesimi (quando non era il momento: si riprova, ma non a raffica)
   jvFermaVia();
   const sc = KAREN_URL.scheda; if (!sc || !sc.ferma || !JV.aperto) return;
   const [da, fino] = sc.ferma.ogni;
-  JV_FILM.tfSu = true; JV_FILM.tf = setTimeout(jvFermaVai, (da + Math.random() * (fino - da)) * 1000);
+  JV_FILM.tfSu = true; JV_FILM.tf = setTimeout(jvFermaVai, Math.max(almeno || 0, (da + Math.random() * (fino - da)) * 1000));
 }
 function jvFermaVai() {
   JV_FILM.tfSu = false;
   const sc = KAREN_URL.scheda, x = jvFilmVideo();
   if (!sc || !sc.ferma || !JV.aperto || !x || !x.s) return;
   const libera = !JV.sez && !JV.foglio && !JV.parla && !JV.ascolta && !JV_FILM.parla && !JV_FILM.attesa && JV_FILM.finito && !x.f.hidden && !document.hidden && (x.s.paused || x.s.ended);
-  if (!libera) { jvFermaArma(); return; }   // non adesso: ci riprova dopo
+  if (!libera) { jvFermaArma(700); return; }   // non adesso: ci riprova dopo (1.122.0: tra 7 decimi almeno)
   const pezzi = sc.ferma.pezzi; JV_FILM.nf = (JV_FILM.nf + 1) % pezzi.length;
   const pz = pezzi[JV_FILM.nf];
-  JV_FILM.pezzo = pz; JV_FILM.finito = false; JV_FILM.gesti = true;
-  const no = () => { JV_FILM.gesti = false; JV_FILM.finito = true; try { x.s.currentTime = pz.a; } catch (e) {} jvFermaArma(); };
+  JV_FILM.pezzo = pz; JV_FILM.finito = false; JV_FILM.gesti = true; JV_FILM.daSola = true; JV_FILM.bacio = false;   // 1.122.0
+  const no = () => { JV_FILM.gesti = false; JV_FILM.finito = true; JV_FILM.daSola = false; try { x.s.currentTime = pz.a; } catch (e) {} jvFermaArma(3000); };
   try { x.s.muted = true; x.s.currentTime = pz.da; const p = x.s.play(); if (p && p.catch) p.catch(no); } catch (e) { no(); }
 }
 // 1.102.0 · LEI PARLA (Michele, 18/11: «ok però poi falla parlare anche»). Quando la voce di Jarvis parla (JV.parla) si vede il
@@ -20179,7 +20185,7 @@ function jvFermaVai() {
 // il giro non si vede. Il saluto ha la precedenza: mentre manda il bacio e mette i capelli (i primi JV_SALUTO_GESTI secondi) si
 // aspetta, poi lei parla. Quando la voce smette, una dissolvenza corta la riporta ferma (il saluto, finito, è sulla posa ferma).
 const JV_SALUTO_GESTI = 5.4;
-const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0, pezzo: null, finito: false, tf: 0, tfSu: false, nf: -1 };   // 1.120.0: tf = il conto alla rovescia della prossima cosa che fa da sola, nf = a che pezzo è arrivata   // 1.119.0: pezzo = il pezzo del saluto che sta andando (dal pacco nuovo), finito = è arrivata alla posa ferma
+const JV_FILM = { parla: false, attesa: false, gesti: false, rotto: false, t: 0, pezzo: null, finito: false, tf: 0, tfSu: false, nf: -1, bacio: false, daSola: false };   // 1.122.0: daSola = sta facendo una cosa da sola; bacio = l'hai toccata intanto: finita quella, ti manda i baci   // 1.120.0: tf = il conto alla rovescia della prossima cosa che fa da sola, nf = a che pezzo è arrivata   // 1.119.0: pezzo = il pezzo del saluto che sta andando (dal pacco nuovo), finito = è arrivata alla posa ferma
 function jvFilmVideo() { const f = document.getElementById("jvFigura"); if (!f) return null; return { f, s: f.querySelector("video.jv-fig-v"), p: f.querySelector("video.jv-fig-p") }; }
 // il saluto dice quando ha finito i gesti; il filmato «parla» che non c'è non si riprova
 function jvFilmGuarda() {
@@ -20193,7 +20199,11 @@ function jvFilmGuarda() {
         JV_FILM.finito = true;
         // il pezzo finisce prima della fine del filmato (dopo c'è il risaluto, che parte dalla stessa posa): si ferma lì
         if (!x.s.ended && pz.a < (x.s.duration || 1e9) - 0.2) { try { x.s.pause(); x.s.currentTime = pz.a; } catch (e) {} }
-        jvFermaArma();   // 1.120.0: adesso è ferma di fronte: tra un po' fa una cosa da sola
+        JV_FILM.daSola = false;
+        // 1.122.0: l'avevi toccata mentre faceva una cosa da sola: adesso che è tornata di fronte ti manda i baci
+        if (JV_FILM.bacio && KAREN_URL.scheda && KAREN_URL.scheda.risaluto) { JV_FILM.bacio = false; JV_FILM.gesti = false; jvSaluta(true); return; }
+        JV_FILM.bacio = false;
+        jvFermaArma();   // 1.120.0: adesso è ferma di fronte: tra un po' fa una cosa da sola (1.122.0: anche subito)
       }
       if (JV_FILM.gesti && (JV_FILM.finito || t >= pz.gesti)) { JV_FILM.gesti = false; if (JV_FILM.attesa) { JV_FILM.attesa = false; if (JV.parla) jvFilmParla(true); } }
       return;
@@ -20490,7 +20500,7 @@ function jvVoce() {
   const donna = it.find(v => /female|donna|alice|elsa|federica|isabella|bianca|paola|carla/i.test(v.name || ""));
   return { voce: donna || it.find(v => !uomo.test(v.name || "")) || it[0] || null };
 }
-function jarvisZitto() { JV.giro++; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (JV.parla) { JV.parla = false; jarvisStato(); } }
+function jarvisZitto() { JV.giro++; clearTimeout(JV.voceT); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} if (JV.parla) { JV.parla = false; jarvisStato(); } }
 function jarvisDici(testo, mostra = true) {
   const t = String(testo || "").trim(); if (!t) return;
   jarvisZitto();
@@ -20499,10 +20509,16 @@ function jarvisDici(testo, mostra = true) {
   const giro = ++JV.giro, frasi = (t.match(/[^.!?…]+[.!?…]*/g) || [t]).map(f => f.trim()).filter(Boolean), { voce } = jvVoce();
   const avanti = (i) => {
     if (giro !== JV.giro) return;
+    clearTimeout(JV.voceT);
     if (i >= frasi.length) { JV.parla = false; jarvisStato(); return; }
     const u = new SpeechSynthesisUtterance(frasi[i]); u.lang = "it-IT"; if (voce) u.voice = voce; u.pitch = 1; u.rate = 1;
-    u.onend = () => avanti(i + 1); u.onerror = () => avanti(i + 1);
-    try { speechSynthesis.speak(u); } catch (e) { JV.parla = false; jarvisStato(); }
+    // 1.122.0: su certi telefoni la voce ogni tanto non dice mai «ho finito». Karen credeva di parlare ancora, per sempre: il
+    // filmato in cui parla girava all'infinito e da sola non faceva più niente. Ogni frase ha un tempo massimo (6 secondi più
+    // 14 centesimi a lettera, il doppio di quanto dura): passato quello si va avanti lo stesso. Ogni frase va avanti una volta sola.
+    let fatta = false; const poi = () => { if (fatta) return; fatta = true; avanti(i + 1); };
+    u.onend = poi; u.onerror = poi;
+    JV.voceT = setTimeout(() => { if (fatta || giro !== JV.giro) return; try { speechSynthesis.cancel(); } catch (e) {} setTimeout(poi, 150); }, 6000 + frasi[i].length * 140);
+    try { speechSynthesis.speak(u); } catch (e) { clearTimeout(JV.voceT); JV.parla = false; jarvisStato(); }
   };
   JV.parla = true; jarvisDisegna(); avanti(0);
 }

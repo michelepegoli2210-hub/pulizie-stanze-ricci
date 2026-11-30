@@ -11639,3 +11639,51 @@ body.con-jarvis .toast{z-index:10060;bottom:calc(96px + env(safe-area-inset-bott
 .jv-file .jv-altro-b{display:flex;width:100%;min-height:56px;font-size:19px}
 .jv-file .karen-togli{width:100%;font-size:19px}
 .jv-file-chiudi{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:var(--jv-campo);color:var(--jv-testo);font:800 19px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+/* ============================================================================
+   1.122.0 · LA PRIMA PAGINA: LE SCRITTE NERE, MAIUSCOLE, IN GRASSETTO (Michele, 30/11/2026, con la foto della sua prima
+   pagina: «fai tutte le scritte della prima pagina in nero maiuscolo grassetto, sempre rispetto alle loro grandezze…
+   tranne ovviamente le stanze di Ricci»). Le misure restano quelle di prima.
+   Restano com'erano: il nome «Le Stanze di Ricci»; i numeri (dentro i tondi colorati e fuori: bianco, azzurro, rosso,
+   il verde di «tutto pulito» e delle camere vuote: la sua regola dei colori); le scritte bianche sui tasti scuri
+   (diventano solo maiuscole e in grassetto); il rosso degli arrivi dai siti (.of-siti); la chat con Sofia (lì si legge
+   e si scrive: resta com'è).
+   NON cambiano le liste che si aprono toccando una figurina (chi arriva, chi parte, le pulizie, i guasti, le domande):
+   lì i colori dicono le cose (verde arriva, arancione parte, grigio niente). Sono lo stato «.con-dettaglio»: ogni regola
+   qui sotto lo esclude, così là dentro non arriva niente nemmeno per eredità (text-transform si eredita).
+   NON cambia la parte delle signore (#sofiaHero c'è solo per il titolare; le barre #barraOra e #barraSotto anche).
+   Col tema scuro «nero» vuol dire bianco pieno (--pp-nero): nero su scuro non si leggerebbe.
+   La barra in alto e quella in basso sono le stesse in tutte le pagine del titolare: cambiano dappertutto.
+   Il grassetto vero è «Jakarta Grassetto» (800): Plus Jakarta Sans è caricata solo a 600 e 700.
+   ============================================================================ */
+:root{--pp-nero:#000}
+:root[data-theme="dark"]{--pp-nero:#fff}
+#barraOra .bo-data .bo-g,#barraOra .bo-data .bo-d{color:var(--pp-nero);text-transform:uppercase;font-family:"Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;font-weight:800}
+#barraOra .bo-ora,#barraOra .bo-ora i{color:var(--pp-nero)}
+#barraSotto .bs-t .bs-n{color:var(--pp-nero);text-transform:uppercase;letter-spacing:-.6px}
+#sofiaHero .casa-lato button span,
+#sofiaHero:not(.con-dettaglio) .casa-nuvola :is(.csp-v,.csp-3,.csf-p,.casa-ciao,.casa-ciao i,.csm-c b,.csm-p,.of-chi,.of-chi b,.of-sal,.of-testo,.of-fai-t,.of-v,.of-p,.of-u,.of-s:not(.of-siti),.of-s:not(.of-siti) span,.of-s2:not(.of-siti),.of-s2:not(.of-siti) span,.cr-l,.cr-v,.cmt-chi,.casa-sal,.casa-riga,.casa-spinta,.casa-pill,.casa-pill b,.cvs-t,.of-prova-t,.of-prova button,.casa-vista-sw button:not([aria-pressed="true"])){color:var(--pp-nero);text-transform:uppercase;font-family:"Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;font-weight:800}
+#sofiaHero:not(.con-dettaglio) :is(.of-parla span,.cmt-rispondi span,.cs-tab span,.casa-vista-sw button,.casa-mic-grande span,.of-siti,.of-siti span){text-transform:uppercase;font-family:"Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;font-weight:800}
+/* pagina «Come prima», tendina chiusa: la pillola «OGGI: 0/8 PULIZIE · 2 LAVORI» (in maiuscolo è più lunga: più posto) */
+#sofiaHero:not(.con-dettaglio) .cs-mini{color:var(--pp-nero);text-transform:uppercase;font-family:"Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;font-weight:800}
+body.premium #sofiaHero.tenda-chiusa:not(.nuvola-aperta) .cs-mini{max-width:calc(100% - 56px)}
+/* col tema scuro il tasto scelto («FACILE») è chiaro: la scritta sopra è nera piena */
+:root[data-theme="dark"] #sofiaHero:not(.con-dettaglio) .casa-nuvola .casa-vista-sw button[aria-pressed="true"]{color:#000}
+/* i numeri restano del loro colore (anche il verde di «tutto pulito» e delle camere vuote): cambiano solo le parole; «0 su 8» diventa «0 SU 8» */
+#sofiaHero:not(.con-dettaglio) .casa-nuvola :is(.csf-n.bianco,.of-n.bianco,.csm-c b,.cr-v){text-transform:uppercase}
+/* le scritte maiuscole sono più larghe. Nella barra in basso le lettere si stringono di un filo (PROSPETTO e SEGRETERIA si
+   toccavano); nelle figurine della tendina chiusa la scritta va su due righe a tutte le larghezze (prima solo sui telefoni
+   stretti), e le figurine sono più alte di 10: niente puntini, niente parole tagliate */
+body.premium #sofiaHero.oggi-facile{--tc-alto:156px;--tc-fig:80px}
+body.premium #sofiaHero.oggi-facile.csf-2{--tc-alto:240px}
+@media (max-width:374px){body.premium #sofiaHero.oggi-facile{--tc-alto:156px;--tc-porte:47px;--tc-fig:85px}body.premium #sofiaHero.oggi-facile.csf-2{--tc-alto:245px}}
+/* (con due righe di figurine l'altezza era scritta a mano, 220: qui torna a seguire --tc-alto) */
+body.premium #sofiaHero.oggi-facile.tenda-chiusa:not(.nuvola-aperta) .casa-nuvola{top:calc(var(--nv-top) + var(--nv-alto) - var(--tc-alto));height:var(--tc-alto)}
+#sofiaHero:not(.con-dettaglio) .casa-nuvola .csf-p{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.08;text-align:center}
+/* nel riquadro aperto la parola accanto al numero («PULIZIA») va sotto al numero quando non ci sta (prima usciva dal bordo) */
+#sofiaHero:not(.con-dettaglio) .casa-nuvola .of-nn{flex-wrap:wrap;row-gap:2px}
+/* «2 VUOTE» accanto al lettino non ci sta più (usciva dal bordo del riquadro): va sotto al lettino, tutta su una riga */
+#sofiaHero:not(.con-dettaglio) .casa-nuvola .of-s.of-vuote{flex-wrap:wrap;row-gap:2px}
+#sofiaHero:not(.con-dettaglio) .casa-nuvola .of-s.of-vuote span{white-space:nowrap}
+/* «QUESTA PAGINA:» sta da sola sulla sua riga, con i due tasti sotto (come «Prova la parte delle signore»): in maiuscolo
+   su una riga sola non ci stavano più e «COME PRIMA» finiva sotto da solo */
+#sofiaHero:not(.con-dettaglio) .casa-nuvola .casa-vista-sw .cvs-t{flex-basis:100%;text-align:center}

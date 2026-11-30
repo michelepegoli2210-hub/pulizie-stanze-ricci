@@ -278,6 +278,20 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   (fuori da `#casaNuvola`, che taglia quello che esce; stesso `data-tenda`); l'altezza della tendina chiusa sta in
   `--tc-alto` (la usano la tendina e la freccia). Le figurine hanno il numero nel tondo (azzurro; «0 su 8» bianco; le
   camere piene e vuote come prima). Non rimettere il numero sopra la parola.
+- Le scritte della prima pagina: NERE, MAIUSCOLE, IN GRASSETTO (1.122.0; sua, con la foto della sua prima pagina: «Fai
+  tutte le scritte della prima pagina in nero maiuscolo grassetto, sempre rispetto alle loro grandezze… tranne
+  ovviamente le stanze di Ricci»). Sta tutto nel blocco 1.122.0 in fondo a `style.css` (nell'HTML i testi restano
+  scritti normali: li alza `text-transform`). Vale per la tendina chiusa, il riquadro aperto, la pagina «Come prima» e
+  le due barre (`#barraOra` giorno e ora, `#barraSotto`: sono le stesse in tutte le pagine sue). Le misure delle
+  scritte NON si toccano («sempre rispetto alle loro grandezze»): se una parola maiuscola non ci sta le si dà più posto
+  (due righe, figurine più alte con `--tc-alto`, la parola sotto al numero o sotto al lettino), mai una scritta più
+  piccola né i puntini. Restano com'erano: il nome «Le Stanze di Ricci»; i numeri e i loro colori (tondi azzurri e
+  rossi, «0 su 8» bianco, il verde); il bianco sui tasti scuri; il rosso degli arrivi dai siti (`.of-siti`); la chat con
+  Sofia; e le LISTE che si aprono toccando una figurina (`#sofiaHero.con-dettaglio`: lì i colori dicono le cose, verde
+  arriva, arancione parte, grigio niente). Ogni regola del blocco ha `#sofiaHero:not(.con-dettaglio)` perché
+  `text-transform` si eredita: senza, le liste venivano maiuscole a metà. La parte delle signore non cambia (controllato:
+  le foto delle loro pagine sono identiche a prima). Col tema scuro «nero» è bianco pieno (`--pp-nero`). Una scritta
+  nuova nella prima pagina va aggiunta all'elenco di classi di quel blocco.
 - Gli arrivi dai siti in rosso (1.116.0; sua: «quando… ci fosse un Booking, oppure un Expedia, oppure un Airbnb, oppure [la
   Ciclovia], deve essere scritto rosso, perché la camera poi va preparata un po' meglio»): un soggiorno con «Da dove
   arriva» diverso da Diretto (`canaleDi`, `sitoDi`; la Ciclovia è tra i `CANALI` dalla 1.116.0) è rosso: il tondino su
@@ -481,6 +495,19 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   sfondo ha appena scritto alla pagina: è una notifica toccata che sta aprendo qualcosa).
   REGOLA: un file di Karen che vuole un'app più nuova si manda DOPO aver visto che il telefono ha quella versione
   (in fondo ad Altro), non insieme.
+  1.122.0, KAREN NON RESTA PIÙ IMMOBILE (Michele, 30/11: «c'è solo un filmato il primo e quando mi manda i baci» · col file coi
+  gesti ogni 5-10 secondi: «Sta ancora troppo ferma, Karen. È ancora troppo ferma»). Tra un gesto e l'altro era il filmato
+  in pausa: un'immagine ferma, una statua. Come Sofia della prima pagina, Karen da ferma NON deve mai essere un'immagine
+  ferma. Nella scheda `ogni` può essere `[0, 0]` (finito un pezzo parte subito il pezzo dopo) e tra i gesti c'è il pezzo
+  «calma» (il video di Flow «sta sul posto ma viva»: respira, sorride, sposta il peso), con `gesti` subito dopo `da` (così
+  se la voce parte, passa subito al filmato in cui parla). Un pezzo può comparire più volte in `pezzi` (calma, treccia,
+  calma, giro, calma, cuore): è lo stesso tratto di filmato. `baci: true` = il pezzo finisce già coi baci.
+  Toccata mentre fa una cosa da sola: finisce il gesto e SUBITO DOPO manda i baci (`JV_FILM.bacio`, `JV_FILM.daSola`);
+  mai un salto a metà gesto. Quando non è il momento (parla, foglio aperto) il gesto dopo si riprova ogni 7 decimi
+  (`jvFermaArma(700)`), non a raffica. LA VOCE: ogni frase ha un tempo massimo (`JV.voceT` in `jarvisDici`): su Android
+  la voce ogni tanto non dice mai «ho finito» e Karen restava a «parlare» per sempre.
+  Un'app di prima col file nuovo: i pezzi partono con 3 secondi di pausa (il minimo di allora) e un tocco a metà gesto
+  non manda i baci: per questo il file nuovo si manda dopo aver visto la versione.
 - L'immagine GIGANTE della prenotazione (1.121.0; Michele, 30/11, vista la notifica di prova nella pagina dell'allarme del
   telefono, l'app NotiAlarm: «deve essere gigantesca proprio quando è tutto lo schermo… deve essere impressionante»). Quella
   pagina fa vedere l'immagine della notifica (`image`) larga quanto il suo riquadro: larga e bassa (1200x600) veniva una
