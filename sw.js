@@ -3,7 +3,7 @@
 //  Quando si pubblica una versione nuova bisogna cambiare il numero qui sotto:
 //  così i telefoni si accorgono dell'aggiornamento.
 // ============================================================================
-const VERSIONE = "1.120.0";
+const VERSIONE = "1.121.0";
 const CACHE = "ricci-pulizie-" + VERSIONE;
 // 1.43.0: I FILMATI STANNO IN UNA CACHE A PARTE CHE RESTA DA UNA VERSIONE ALL'ALTRA (prima ogni aggiornamento li
 // riscaricava tutti: 16 MB a telefono a ogni versione). Si scaricano la prima volta che servono (la strada dei filmati)
@@ -127,7 +127,13 @@ self.addEventListener("push", (e) => {
   // lo decide il telefono (sui telefoni di adesso il disegno «vibrate» della pagina non conta): quello che si può fare da qui
   // è ripeterla. Se intanto la tocca o la toglie, smette.
   const forte = !!d.vibra && /^🛎/.test(titolo);
+  // 1.121.0 (Michele, 30/11/2026, vista la notifica di prova nella pagina dell'allarme del telefono: «deve essere gigantesca
+  // proprio quando è tutto lo schermo… deve essere impressionante»): la prenotazione porta un'immagine grande e QUADRATA (la
+  // chiave e la valigia a matita, «PRENOTAZIONE» evidenziato in giallo). La pagina dell'allarme la mostra larga quanto il suo
+  // riquadro: quadrata viene alta il doppio di una larga e bassa. Nella tendina delle notifiche il telefono ne mostra la
+  // fascia di mezzo: per questo la parola sta in mezzo.
   const opzioni = { body: testo, icon: iconaDi(titolo, d), badge: "badge-casa-96.png", tag, renotify: true,
+    ...(/^🛎/.test(titolo) ? { image: "notifica-gigante-prenotazione.webp" } : {}),
     ...(d.azioni === "fatto" && rif ? { actions: [{ action: "fatto", title: "✅ Sistemato" }, { action: "apri", title: "Apri" }] } : {}),   // 1.58.0: il guasto urgentissimo
     ...(d.azioni === "fattoTu" && rif ? { actions: [{ action: "fattoTu", title: "✅ Fatto" }, { action: "apri", title: "Apri" }] } : {}),   // 1.62.0
     ...(d.vibra ? { vibrate: forte ? [600, 150, 600, 150, 600] : [300, 120, 300, 120, 300], requireInteraction: true } : {}),

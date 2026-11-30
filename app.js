@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.120.0";
+export const VERSIONE = "1.121.0";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -13109,7 +13109,7 @@ async function accendiAvvisiTelefono() {
   finally { accendoAvvisi = false; }
 }
 async function provaAvvisoTelefono() {
-  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Prova · come una prenotazione", { body: "Prova: gli avvisi su questo telefono funzionano.", icon: "notifica-casa.png", badge: "badge-casa-96.png", tag: "sofia-prova", renotify: true, image: "notifica-grande-prova.webp", data: { push: true } }); toast("Guarda le notifiche del telefono"); }   // 1.119.0: «prenotazione» nel titolo (per provare l'allarme del telefono con la parola vera); renotify: ogni prova avvisa di nuovo; image: la casetta grande (Michele: «potremmo ingigantire quello»), per vedere come il telefono fa vedere un'immagine grande
+  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Prova · come una prenotazione", { body: "Prova: gli avvisi su questo telefono funzionano.", icon: "notifica-casa.png", badge: "badge-casa-96.png", tag: "sofia-prova", renotify: true, image: "notifica-gigante-prova.webp", data: { push: true } }); toast("Guarda le notifiche del telefono"); }   // 1.121.0: l'immagine quadrata (Michele, 30/11, vista la pagina dell'allarme: «deve essere gigantesca proprio quando è tutto lo schermo… deve essere impressionante»)   // 1.119.0: «prenotazione» nel titolo (per provare l'allarme del telefono con la parola vera); renotify: ogni prova avvisa di nuovo; image: la casetta grande (Michele: «potremmo ingigantire quello»), per vedere come il telefono fa vedere un'immagine grande
   catch (e) { toast("Non riesco a mostrare l'avviso: " + String((e && e.message) || e).slice(0, 80)); }
 }
 function cardAvvisiTelefono() {
@@ -19896,6 +19896,25 @@ export function toast(testo, azione) {
   clearTimeout(toastTimer); if (!azione) toastTimer = setTimeout(() => t.remove(), 3500);
 }
 
+// 1.121.0 (Michele, 30/11/2026, col file nuovo di Karen sull'app di prima: «Karen ancora non fa tutti i gesti… si vedono i
+// tacchi sotto gli altri menu»): la versione nuova, già scaricata, restava ad aspettare il tasto «Aggiorna» finché l'app non
+// veniva chiusa del tutto (e sul telefono resta aperta per giorni). Adesso, tornando sull'app dopo almeno mezz'ora, se non
+// c'è niente a metà si mette da sola, come quando la apri da chiusa. NON se una notifica toccata sta aprendo qualcosa
+// (il lavoratore di sfondo ha appena scritto alla pagina), né con un foglio aperto, mentre scrivi, parli o ascolti.
+const AGGIORNA_DOPO_MS = 30 * 60 * 1000;
+function qualcosaAMeta() {
+  try {
+    if (S.foglio || document.querySelector(".conferma,.pres-ov,#allegatoVista:not([hidden])")) return true;
+    const x = document.activeElement;
+    if (x && /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) && !/^(checkbox|radio|button|file)$/.test(x.type || "")) return true;   // sta scrivendo
+    if (voceInCorso) return true;
+    if (JV.aperto && (JV.foglio || JV.parla || JV.ascolta || JV.file)) return true;
+    return false;
+  } catch (e) { return true; }
+}
+// x = { via: da quanto era nascosta (ms), visibile, inAttesa: c'è la versione nuova pronta, comandata: la pagina ha già un
+// lavoratore, aMeta, messaggioDa: da quanto il lavoratore ha scritto alla pagina (ms) }
+function aggiornaDaSola(x) { return !!(x && x.via >= AGGIORNA_DOPO_MS && x.visibile && x.inAttesa && x.comandata && !x.aMeta && !(x.messaggioDa < 8000)); }
 if ("serviceWorker" in navigator && !window.VETRINA) {   // 1.83.0: nella vetrina niente lavoratore di sfondo
   window.addEventListener("load", async () => {
     try {
@@ -19910,7 +19929,16 @@ if ("serviceWorker" in navigator && !window.VETRINA) {   // 1.83.0: nella vetrin
       // ogni tanto (e quando si torna sull'app) controllo se c'è una versione nuova
       const controlla = () => { reg.update().catch(() => {}); };
       setInterval(controlla, 60 * 60 * 1000);
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") controlla(); });
+      let nascostaAlle = 0, messaggioAlle = 0;   // 1.121.0
+      navigator.serviceWorker.addEventListener("message", () => { messaggioAlle = Date.now(); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") { nascostaAlle = Date.now(); return; }
+        controlla();
+        const via = nascostaAlle ? Date.now() - nascostaAlle : 0; nascostaAlle = 0;
+        if (via < AGGIORNA_DOPO_MS || !reg.waiting) return;
+        // tre secondi: se è stata una notifica toccata a riaprire l'app, intanto si è aperto il suo foglio
+        setTimeout(() => { try { const w = reg.waiting; if (w && aggiornaDaSola({ via, visibile: document.visibilityState === "visible", inAttesa: true, comandata: !!navigator.serviceWorker.controller, aMeta: qualcosaAMeta(), messaggioDa: Date.now() - messaggioAlle })) w.postMessage({ tipo: "attiva" }); } catch (e) {} }, 3000);
+      });
       // Ricarico solo quando cambia una versione già installata (non alla prima apertura)
       const avevaControllo = !!navigator.serviceWorker.controller;
       let ricaricato = false;
@@ -19966,7 +19994,7 @@ const JV_SVEGLIA = "ricci_jarvis_sveglia", JV_SV_FUORI = "ricci_jarvis_sveglie_f
 // sveglia all'ora giusta («ricordami», «avvisami», «svegliami», anche dopo il quando: «alle 18 ricordami di…»)
 const JV_PRIMA_MS = 10 * 60000, JV_PRESTO_MS = 13 * 60000;
 const JV_VERBO_SVEGLIA = /(^|[\s,;:.!])(?:ricordamel[oaie]|ricordami|ricordarmel[oaie]|ricordarmi|avvisami|svegliami|fammi ricordare)(?=$|[\s,;:.!])/i;
-const JV = { aperto: false, sez: "", dice: "", parla: false, ascolta: false, foglio: null, rec: null, giro: 0, svOk: false, svPrimo: false };
+const JV = { aperto: false, sez: "", dice: "", parla: false, ascolta: false, foglio: null, rec: null, giro: 0, svOk: false, svPrimo: false, file: false };   // 1.121.0: file = «Il file di Karen» aperto, in fondo alla sua pagina
 const JV_SEZ = { impegni: ["🗓️", "Prossimi"], obiettivi: ["🔥", "Abitudini"], idee: ["💡", "Idee"], traguardi: ["🏁", "Traguardi"], piano: ["🗺️", "Il mio piano"], fisici: ["🏝️", "Obiettivi fisici"] };   // 1.100.0: i nomi dei tasti in basso · 1.104.0: «Obiettivi fisici» (nascosta)
 const JV_UNO = { impegni: "Cosa da fare", obiettivi: "Abitudine", idee: "Idea", piano: "Nel mio piano", traguardi: "Traguardo", fisici: "Obiettivo fisico" };
 // 1.99.0 (Michele, 18/11: «al posto della galassia… un bel video di sofia personal treiner che mi saluta e mi manda bacini di
@@ -20016,10 +20044,12 @@ const karenIndirizzo = (n) => new URL("karen-locale/" + n, location.href).href;
 function karenPacco() { try { return localStorage.getItem(KAREN_PACCO) === "1"; } catch (e) { return false; } }
 // 1.106.0 (Michele: «premo la casetta ma non va»): Karen accesa ma il suo file non ancora su questo telefono. Allora la casetta
 // non resta muta: porta in Altro, al tasto «Carica il file di Karen» evidenziato in giallo (KAREN_GUIDA), finché non lo carica.
-let KAREN_GUIDA = false;
+let KAREN_GUIDA = false;   // 1.121.0: non più sì/no ma QUANDO è stata toccata la casetta (vale tre minuti: karenGuidaAperta)
+const KAREN_GUIDA_MS = 3 * 60 * 1000;
+function karenGuidaAperta() { return !!KAREN_GUIDA && Date.now() - KAREN_GUIDA < KAREN_GUIDA_MS; }
 function jarvisSenzaPacco() { try { return !!(S.pronto && S.utente && proprietario() && !S.utente.finta && jarvisAcceso() && !karenPacco()); } catch (e) { return false; } }
 function karenGuida() {
-  KAREN_GUIDA = true;
+  KAREN_GUIDA = Date.now();
   try { chiudiFoglio(); } catch (e) {}
   S.vista = "altro"; disegna(); window.scrollTo(0, 0);
   setTimeout(() => { const b = document.querySelector(".jv-card .karen-carica"); if (b) b.scrollIntoView({ block: "center" }); }, 120);
@@ -20345,20 +20375,30 @@ function jarvisCasetta(b) {
     c.setAttribute("aria-label", manca ? `${JV_NOME}: carica il suo file su questo telefono` : `Apri ${JV_NOME}, le tue cose da fare`);
   } catch (e) {}
 }
-// l'interruttore in Altro
+// 1.121.0 · KAREN FUORI DAL MENU (Michele, 30/11/2026: «nel menu è troppo facile "accedi a Karen"… è una cosa mia personale
+// proprio… non si deve poter vedere, infatti tant'è che è nascosto nella casetta lì… io direi che devi un po' modificarla»).
+// In Altro Karen non c'è più: né «Apri Karen», né l'interruttore, né il suo file. Prima il riquadro «Karen · le tue cose da
+// fare» si vedeva nel menu di OGNI telefono e PC dove entrava un titolare. La sua porta è solo la casetta del logo. Il file si
+// cambia da dentro la sua pagina (jvFileHtml). Qui resta soltanto il riquadro per caricare il file la PRIMA volta, e solo per
+// tre minuti dopo aver toccato la casetta su un telefono dove Karen è accesa (…/?jarvis=1) ma il file manca (karenGuida).
 function cardJarvisAltro() {
   if (!proprietario() || (S.utente && S.utente.finta)) return "";
-  const on = jarvisAcceso(), nome = esc(JV_NOME);
-  if (!karenPacco()) return `<section class="card jv-card${KAREN_GUIDA ? " karen-guida-card" : ""}"><h2>${nome} · le tue cose da fare</h2>
-    <p class="small" style="margin:0 0 8px">${nome} sta <b>solo sul tuo telefono</b>: le sue foto e i suoi video non sono su internet. Per averla su questo telefono carica il file <b>karen.zip</b>, una volta sola.</p>
-    ${KAREN_GUIDA ? `<p class="karen-guida-t">👇 Tocca il tasto giallo e scegli <b>karen.zip</b> (cartella <b>Download</b>).</p>` : ""}
-    <label class="jv-altro-b oro karen-carica${KAREN_GUIDA ? " karen-guida" : ""}">📂 Carica il file di ${nome}<input type="file" data-karen-file hidden></label></section>`;
-  return `<section class="card jv-card"><h2>${nome} · le tue cose da fare</h2>
-    <p class="small" style="margin:0 0 8px">La tua pagina personale: le cose da fare di oggi, gli impegni, gli obiettivi, le idee. Si apre dalla <b>casetta in alto nella prima pagina</b>, accanto a «Le Stanze di Ricci». ${nome} e le tue cose stanno <b>solo su questo telefono</b>: gli altri non le vedono. Per la sveglia esce solo il giorno e l'ora, non che cosa devi fare. È gratis.</p>
-    <label class="giro-sw"><span>${nome} su questo telefono</span><input type="checkbox" data-jarvis-sw ${on ? "checked" : ""}></label>
-    ${on ? `<div class="jv-altro-t"><button type="button" class="jv-altro-b oro" data-jarvis-apri>Apri ${nome} ›</button></div>` : ""}
-    <div class="jv-altro-t"><label class="jv-altro-b karen-carica karen-cambia">📂 Carica un file nuovo di ${nome}<input type="file" data-karen-file hidden></label></div>
-    <button type="button" class="karen-togli" data-karen-togli>Togli ${nome} da questo telefono</button></section>`;   // 1.119.0: «Carica un file nuovo» (il video di «Obiettivi fisici» resta)
+  if (karenPacco() || !karenGuidaAperta()) return "";
+  const nome = esc(JV_NOME);
+  return `<section class="card jv-card karen-guida-card"><h2>${nome} · le tue cose da fare</h2>
+    <p class="small" style="margin:0 0 8px">${nome} sta <b>solo sul tuo telefono</b>: le sue foto e i suoi video non sono su internet. Per averla su questo telefono carica il suo file, una volta sola.</p>
+    <p class="karen-guida-t">👇 Tocca il tasto giallo e scegli il file di ${nome} (cartella <b>Download</b>).</p>
+    <label class="jv-altro-b oro karen-carica karen-guida">📂 Carica il file di ${nome}<input type="file" data-karen-file hidden></label></section>`;
+}
+// 1.121.0: «Il file di Karen», in fondo alla sua pagina (prima stava nel menu): chiuso è una riga sola
+function jvFileHtml() {
+  const nome = esc(JV_NOME);
+  if (!JV.file) return `<button type="button" class="jv-file-b" data-jv-file aria-expanded="false"><span aria-hidden="true">⚙️</span> Il file di ${nome}</button>`;
+  return `<section class="jv-carta jv-file" id="jvFile"><h2>Il file di ${nome}</h2>
+    <p class="jv-file-t">${nome} sta <b>solo su questo telefono</b>. Quando hai un file nuovo di ${nome}, mettilo da qui: prende il posto di quello di adesso.</p>
+    <label class="jv-altro-b oro karen-carica karen-cambia">📂 Carica un file nuovo di ${nome}<input type="file" data-karen-file hidden></label>
+    <button type="button" class="karen-togli" data-karen-togli>Togli ${nome} da questo telefono</button>
+    <button type="button" class="jv-file-chiudi" data-jv-file aria-expanded="true">Chiudi</button></section>`;
 }
 // «09:00» → «9», «09:30» → «9:30» (così si legge e si dice bene)
 const jvOra = (hhmm) => { const h = Number(String(hhmm).slice(0, 2)), m = String(hhmm).slice(3, 5); return m === "00" ? String(h) : `${h}:${m}`; };
@@ -20633,7 +20673,8 @@ function jvCasaHtml(d) {
       <section class="jv-carta jv-abit-c"><h2>Ogni giorno<button type="button" class="jv-tutte" data-jv-sez="obiettivi">Tutte ›</button></h2>${jvAbitudiniHtml(d)}</section>
       ${jvFocusHtml()}
       ${jvSvegliaHtml()}
-      <p class="jv-nota">🔒 ${JV.svOk ? "Le tue cose restano su questo telefono. Per la sveglia esce solo il giorno e l'ora." : "Sta solo su questo telefono. Non lo vede nessun altro."}</p></div>`;
+      <p class="jv-nota">🔒 ${JV.svOk ? "Le tue cose restano su questo telefono. Per la sveglia esce solo il giorno e l'ora." : "Sta solo su questo telefono. Non lo vede nessun altro."}</p>
+      ${jvFileHtml()}</div>`;
 }
 function jvRiga(k, x, oggi) {
   const id = esc(x.id), t = esc(x.testo);
@@ -20717,7 +20758,7 @@ function jarvisApri() {
   // 1.106.0: il segno «caricato» c'è ma i suoi file nel telefono non ci sono più: si toglie il segno e si ricarica il file
   if (KAREN_URL.manca && !KAREN_URL.poster) { try { localStorage.removeItem(KAREN_PACCO); } catch (e) {} karenLibera(); karenGuida(); return; }
   try { if (voceInCorso) zittisciVoce(); } catch (e) {}
-  JV.aperto = true; JV.sez = ""; JV.foglio = null; JV.dice = "";
+  JV.aperto = true; JV.sez = ""; JV.foglio = null; JV.dice = ""; JV.file = false;
   indietroApri("jarvis", () => jarvisChiudi(true));
   try { jarvisDisegna(); }
   catch (err) { console.warn("Karen non si apre", err); try { jarvisChiudi(); } catch (e) { JV.aperto = false; } toast(`${JV_NOME} non si è aperta: tocca di nuovo la casetta.`); return; }   // 1.106.0: mai a metà
@@ -20880,6 +20921,7 @@ document.addEventListener("click", (e) => {
   }
   if (q(".jv-foglio")) return;
   if (q("[data-jv-chiudi]")) { jarvisChiudi(false); return; }
+  if (q("[data-jv-file]")) { JV.file = !JV.file; jarvisDisegna(); if (JV.file) setTimeout(() => { const s = document.getElementById("jvFile"); if (s) s.scrollIntoView({ block: "center" }); }, 60); return; }   // 1.121.0
   if (q("[data-jv-casa]")) { jvSezione(""); return; }
   if ((x = q("[data-jv-sveglia]"))) {
     const cosa = x.dataset.jvSveglia;
@@ -20924,8 +20966,11 @@ document.addEventListener("change", (e) => {
   const t = e.target; if (!t || !t.matches) return;
   if (t.matches("[data-karen-file]")) {
     const f = t.files && t.files[0]; t.value = ""; if (!f) return;
+    // 1.121.0: il file si cambia da dentro la sua pagina: prima la pagina si chiude (i filmati di prima si lasciano), poi si
+    // riapre col file nuovo. Se il file non va bene resta quello di prima, e la pagina si riapre com'era.
+    const eraAperta = JV.aperto; if (eraAperta) jarvisChiudi(false);
     karenCarica(f).then(() => { KAREN_GUIDA = false; toast(`✓ ${JV_NOME} è su questo telefono`); jvSveglieAggiorna(0); disegna(); setTimeout(jarvisApri, 300); })   // 1.106.0: e si apre da sola
-      .catch(() => toast(`Questo non è il file di ${JV_NOME}: scegli «karen.zip».`));
+      .catch(() => { toast(`Questo non è il file di ${JV_NOME}: scegli il file che finisce con «.zip».`); if (eraAperta) setTimeout(jarvisApri, 300); });
     return;
   }
   if (t.matches("[data-jv-fisici-file]")) {

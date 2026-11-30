@@ -466,6 +466,29 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   sopra le ginocchia) si vede come prima. I fotogrammi chiave del filmato: all'inizio di ogni pezzo E dove ogni pezzo
   finisce (`a`): lì l'app mette in pausa e torna a quel punto preciso; se non è un fotogramma chiave il telefono rifà
   tutto il pezzo per niente. Dopo `a` ci vuole sempre almeno un terzo di secondo di posa ferma.
+  1.121.0, KAREN FUORI DAL MENU (Michele, 30/11: «nel menu è troppo facile "accedi a Karen"… è una cosa mia personale
+  proprio… non si deve poter vedere, infatti tant'è che è nascosto nella casetta lì… devi un po' modificarla»). In Altro
+  Karen NON c'è più (né «Apri Karen», né l'interruttore, né il file): prima il riquadro si vedeva nel menu di ogni
+  telefono e PC dove entrava un titolare. La porta è solo la casetta del logo. Il file si cambia da dentro la sua pagina:
+  in fondo, «Il file di Karen» (`jvFileHtml`, `JV.file`: carica un file nuovo, togli Karen); la pagina si chiude, prende
+  il file e si riapre. In Altro resta solo il riquadro per caricare il file la PRIMA volta, e solo per tre minuti dopo
+  aver toccato la casetta su un telefono dove Karen è accesa (`…/?jarvis=1`) ma il file manca (`karenGuidaAperta`).
+  NON rimettere Karen nel menu, e niente nell'app che dica «Karen» fuori dalla sua pagina.
+  L'AGGIORNAMENTO (stesso giorno: aveva caricato il file nuovo sull'app di prima, «si vedono i tacchi sotto gli altri
+  menu»): la versione nuova era già scaricata ma aspettava «Aggiorna», e l'avviso stava SOTTO la pagina di Karen.
+  Adesso gli avvisi stanno sopra (`body.con-jarvis .toast`), e tornando sull'app dopo almeno mezz'ora la versione nuova
+  già scaricata si mette da sola se non c'è niente a metà (`aggiornaDaSola`, `qualcosaAMeta`; mai se il lavoratore di
+  sfondo ha appena scritto alla pagina: è una notifica toccata che sta aprendo qualcosa).
+  REGOLA: un file di Karen che vuole un'app più nuova si manda DOPO aver visto che il telefono ha quella versione
+  (in fondo ad Altro), non insieme.
+- L'immagine GIGANTE della prenotazione (1.121.0; Michele, 30/11, vista la notifica di prova nella pagina dell'allarme del
+  telefono, l'app NotiAlarm: «deve essere gigantesca proprio quando è tutto lo schermo… deve essere impressionante»). Quella
+  pagina fa vedere l'immagine della notifica (`image`) larga quanto il suo riquadro: larga e bassa (1200x600) veniva una
+  striscia. Adesso è QUADRATA (1200x1200): `notifica-gigante-prenotazione.webp` su ogni notifica col titolo che comincia
+  con 🛎 (`sw.js`), `notifica-gigante-prova.webp` sul tasto «Prova: mandami un avviso». Disegni a matita di Gemini già
+  nell'app (chiave, valigia, casa), la parola enorme evidenziata in giallo, in mezzo (nella tendina delle notifiche il
+  telefono mostra solo la fascia di mezzo). Più alta di così il tasto per fermare l'allarme può finire fuori dallo
+  schermo: prima di allungarla, provarla sul suo telefono. Chrome la rimpicciolisce a 900 px di lato.
   Prossimi filmati (Michele: «di attività che si fa in palestra… di crescita, che gioca a scacchi, che risolve un cubo…
   deve stare la continuità del video… non si deve capire»): ognuno parte e finisce nella posa della foto, e si mettono in
   fila come quelli della prima pagina (attacchi, rientro lento), così da ferma fa una cosa dopo l'altra senza scatti.

@@ -11622,3 +11622,20 @@ body.segr-tastoni #segrHero .sgt.zev.aperta,body.segr-tastoni #segrHero .sgt.zav
 @supports (height:100dvh){.jarvis.jv-intera{--jv-alto:max(300px,min(calc((100dvh - 141px - var(--jv-sotto) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / .93),176vw,1100px))}}
 .jarvis.jv-intera>.jv-spazio{height:calc(var(--jv-alto) * .93 + 8px)}
 .jarvis.jv-intera #jvFigura .jv-fig-foto,.jarvis.jv-intera #jvFigura video.jv-fig-v,.jarvis.jv-intera #jvFigura video.jv-fig-p{top:calc(64px + env(safe-area-inset-top,0px) - var(--jv-alto) * .035)}
+
+
+/* ============================================================================
+   1.121.0 · KAREN FUORI DAL MENU (Michele, 30/11/2026: «nel menu è troppo facile "accedi a Karen"… è una cosa mia personale
+   proprio… non si deve poter vedere»). Il suo file adesso si cambia da dentro la sua pagina: in fondo, una riga sola
+   («Il file di Karen») che si apre. Scritte da 19, tasti alti 52.
+   E gli avvisi dell'app (anche «C'è una versione nuova · Aggiorna») si vedono SOPRA la pagina di Karen: prima restavano
+   sotto, e l'app restava alla versione di prima.
+   ============================================================================ */
+body.con-jarvis .toast{z-index:10060;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.jv-file-b{display:block;width:100%;min-height:52px;margin:16px 0 0;padding:8px 14px;border:1.5px dashed var(--jv-bordo);border-radius:16px;background:transparent;color:var(--jv-tenue);font:700 19px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jv-file-b:active{transform:scale(.98)}
+.jv-carta.jv-file{margin-top:16px}
+.jv-file .jv-file-t{margin:0 0 12px;font-size:19px;line-height:1.35;color:var(--jv-testo)}
+.jv-file .jv-altro-b{display:flex;width:100%;min-height:56px;font-size:19px}
+.jv-file .karen-togli{width:100%;font-size:19px}
+.jv-file-chiudi{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:var(--jv-campo);color:var(--jv-testo);font:800 19px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
