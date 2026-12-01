@@ -11775,3 +11775,24 @@ input.dico-in{min-height:62px;font:700 22px/1.2 var(--f-lettura,"Plus Jakarta Sa
 :root[data-theme="dark"] .dico-modo-b button[aria-pressed="true"]{background:#F3E9D3;border-color:#F3E9D3;color:#000}
 :root[data-theme="dark"] .dico-acc.si{color:#6FD08F}
 :root[data-theme="dark"] button.dico-acc.no{background:#2A2214;color:#F8FAFC}
+/* ============================================================================
+   1.124.1 · L'accesso delle signore: LA PASSWORD SI METTE SU GOOGLE (Michele, 1/12/2026, la foto dell'errore: dall'app Google
+   non lascia creare l'accesso). I passi scritti grandi, uno per riquadro. Scritte da 19 in su, tasti da 52 in su. Niente rosso.
+   ============================================================================ */
+.acc-passi{margin:0 0 16px;padding:0;list-style:none;counter-reset:accp}
+.acc-passi li{counter-increment:accp;position:relative;display:flex;flex-direction:column;gap:10px;margin:0 0 10px;padding:13px 14px 13px 58px;border-radius:16px;border:2px solid #D6BC85;background:#FBF6EA;font:600 19px/1.35 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);color:#141417;text-align:left}
+.acc-passi li::before{content:counter(accp);position:absolute;left:12px;top:11px;width:34px;height:34px;border-radius:50%;background:#0F172A;color:#FFFFFF;font:800 19px/34px "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;text-align:center}
+.acc-passi b{font-weight:800}
+.acc-ind{display:block;padding:10px 12px;border-radius:12px;border:2px solid #0F172A;background:#FFFFFF;color:#0F172A;font:800 20px/1.25 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;word-break:break-all;-webkit-user-select:all;user-select:all}
+.acc-b{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin:0;padding:8px 16px;border-radius:28px;border:2px solid #D6BC85;background:#FFFFFF;color:#0F172A;font:800 19px/1.2 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+details.acc-altro{margin-top:14px;border-top:2px solid #E7DAB8;padding-top:4px}
+body details.acc-altro>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:0;font:800 19px/1.25 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;color:#3F3F47;cursor:pointer}
+body details.acc-altro>summary::before{content:"▸";flex:0 0 auto;font-size:22px;line-height:1}
+body details.acc-altro[open]>summary::before{content:"▾"}
+details.acc-altro .acc-b{margin:0 0 10px}
+:root[data-theme="dark"] .acc-passi li{background:#1A2233;border-color:rgba(212,175,106,.5);color:#F8FAFC}
+:root[data-theme="dark"] .acc-passi li::before{background:#F3E9D3;color:#000}
+:root[data-theme="dark"] .acc-ind{background:#131B2D;color:#F8FAFC;border-color:#F3E9D3}
+:root[data-theme="dark"] .acc-b{background:#131B2D;color:#F8FAFC;border-color:rgba(212,175,106,.5)}
+:root[data-theme="dark"] details.acc-altro{border-top-color:rgba(212,175,106,.35)}
+:root[data-theme="dark"] body details.acc-altro>summary{color:#D6C7A6}

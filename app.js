@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.124.0";
+export const VERSIONE = "1.124.1";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -2102,51 +2102,48 @@ async function dicoModoCambia(solo) {
   if (S.foglio && S.foglio.tipo === "dico") disegnaFoglio(); else apriFoglio({ tipo: "dico" });
 }
 
-// ---- 1.124.0 · «DALLE L'ACCESSO» (1/12/2026: nessuna signora aveva un nome e una password per entrare: per farli servivano
-// la pagina Persone E la console di Firebase). Adesso da «Di' alle signore»: il nome per entrare e la password li sceglie e li
-// scrive MICHELE; l'app crea l'utente col servizio di Google (lo stesso che usa la pagina d'ingresso, con la chiave pubblica
-// dell'app) e la scheda `ruoli/<email>` (signora delle pulizie, la sua zona). La password NON si conserva e NON si scrive in
-// nessun registro: passa una volta sola, dal suo telefono a Google. Mai un nome dei titolari (cambierebbe il LORO accesso).
+// ---- 1.124.0 · «DALLE L'ACCESSO» · 1.124.1: LA PASSWORD SI METTE SU GOOGLE (1/12/2026: nessuna signora aveva un nome e una
+// password per entrare). Da «Di' alle signore» Michele sceglie IL NOME per entrare e l'app fa la scheda `ruoli/<email>`
+// (signora delle pulizie, la sua zona). LA PASSWORD NON PASSA DALL'APP: l'utente lo aggiunge lui sulla pagina di Google
+// (console di Firebase → Authentication → Utenti → «Aggiungi utente»). Lì la creazione di accessi dall'app è chiusa, e deve
+// restare chiusa: con le regole di adesso chi entra legge le impostazioni, quindi la registrazione libera non va MAI accesa.
+// La 1.124.0 provava a crearlo dall'app: Google rispondeva di no e non restava niente (Michele, 1/12, la foto dell'errore).
+// Sulla scheda `passwordFatta: true` quando lui dice di averla messa: fino ad allora resta il riquadro giallo.
+// Mai un nome dei titolari (una scheda «signora» su quell'indirizzo toglierebbe i permessi al titolare).
 function accessoDi(zona) { return Object.values(S.ruoli || {}).find(r => r && r.ruolo === "addetta" && r.zona === zona) || null; }
 function accessoNome(r) { return String((r && (r.login || String(r.id || "").split("@")[0])) || ""); }
 function accessoNomePulito(t) { return String(t || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "").slice(0, 24); }
-async function accessoGoogle(email, password) {
-  const chiave = (window.FIREBASE_CONFIG || {}).apiKey || "";
-  if (!chiave) return { ok: false, perche: "Manca la configurazione di Firebase." };
-  let r, j = {};
-  try {
-    r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(chiave), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: false }) });
-    j = await r.json().catch(() => ({}));
-  } catch (e) { return { ok: false, perche: "Non riesco a collegarmi: controlla internet e riprova." }; }
-  if (r.ok) return { ok: true };
-  const m = String((j && j.error && j.error.message) || "");
-  if (/EMAIL_EXISTS/.test(m)) return { ok: false, esiste: true, perche: "Questo nome è già stato usato una volta. Scegline un altro (per esempio aggiungi un 2)." };
-  if (/WEAK_PASSWORD/.test(m)) return { ok: false, perche: "La password è troppo corta: almeno 6 lettere o numeri." };
-  if (/ADMIN_ONLY_OPERATION|OPERATION_NOT_ALLOWED/.test(m)) return { ok: false, perche: "Da qui Google non lascia creare l'accesso: va fatto dalla console di Firebase (Authentication → Utenti)." };
-  if (/TOO_MANY_ATTEMPTS/.test(m)) return { ok: false, perche: "Troppi tentativi: aspetta qualche minuto e riprova." };
-  return { ok: false, perche: "Google non ha creato l'accesso. Riprova tra poco." };
-}
-async function accessoCrea(zona, nomeScritto, password) {
+function accessoGoogleLink() { return `https://console.firebase.google.com/project/${encodeURIComponent((window.FIREBASE_CONFIG || {}).projectId || "le-stanze-di-ricci")}/authentication/users`; }
+// il riquadro di una signora: senza scheda si sceglie il nome; senza password c'è l'ultimo passo; se no il riepilogo
+function accessoApri(zona) { const r = accessoDi(zona); apriFoglio({ tipo: !r ? "accesso" : r.passwordFatta ? "accessoFatto" : "accessoPasso", zona }); }
+async function accessoCrea(zona, nomeScritto) {
   if (!proprietario() || !zona || !S.zone[zona]) return false;
-  const login = accessoNomePulito(nomeScritto), pw = String(password || "");
+  const login = accessoNomePulito(nomeScritto);
   if (login.length < 3) { toast("Il nome per entrare deve avere almeno 3 lettere."); return false; }
   if ((window.PROPRIETARI_BASE || []).includes(login) || PERSONE_BASE.some(p => p.login === login && p.ruolo === "proprietario")) { toast("Questo è un nome dei titolari: scegline un altro."); return false; }
-  if (pw.length < 6) { toast("La password deve avere almeno 6 lettere o numeri."); return false; }
-  if (/\s/.test(pw)) { toast("Nella password niente spazi."); return false; }
-  const email = emailDi(login);
-  if ((S.ruoli || {})[email]) { toast("Questo nome c'è già: scegline un altro."); return false; }
-  if (S.db.modalita === "firebase") {   // nella prova non si crea nessun utente vero
-    const g = await accessoGoogle(email, pw);
-    if (!g.ok) { toast(g.perche); return false; }
-  }
-  const prima = accessoDi(zona);
+  const email = emailDi(login), prima = accessoDi(zona), ce = (S.ruoli || {})[email];
+  if (ce && !(prima && prima.id === email)) { toast("Questo nome c'è già: scegline un altro."); return false; }
+  if (ce) { apriFoglio({ tipo: ce.passwordFatta ? "accessoFatto" : "accessoPasso", zona }); return true; }   // è il nome che ha già: non si scrive niente
+  const scheda = { login, nome: SIG(zona), ruolo: "addetta", zona, creato: S.db.adesso() };
   try {
-    await S.db.salva("ruoli", email, { login, nome: SIG(zona), ruolo: "addetta", zona, creato: S.db.adesso() }, false);
-    if (prima && prima.id && prima.id !== email) await S.db.cancella("ruoli", prima.id);   // «Rifai»: il nome di prima non entra più
+    await S.db.salva("ruoli", email, scheda, false);
+    S.ruoli = { ...(S.ruoli || {}), [email]: { id: email, ...scheda } };
+    if (prima && prima.id && prima.id !== email) { await S.db.cancella("ruoli", prima.id); const { [prima.id]: _via, ...resto } = S.ruoli; S.ruoli = resto; }   // nome cambiato: quello di prima non entra più
   } catch (e) { erroreScrittura(e); return false; }
-  apriFoglio({ tipo: "accessoFatto", zona, login });
+  apriFoglio({ tipo: "accessoPasso", zona, login });
   return true;
 }
+// «Fatto: l'ho aggiunta su Google»: lo dice lui (l'app non può saperlo da sola, e non deve provarci)
+async function accessoPasswordFatta(zona) {
+  const r = accessoDi(zona); if (!proprietario() || !r || !r.id) return false;
+  if (!r.passwordFatta) {
+    try { await S.db.aggiorna("ruoli", r.id, { passwordFatta: true }); S.ruoli = { ...(S.ruoli || {}), [r.id]: { ...r, passwordFatta: true } }; }
+    catch (e) { erroreScrittura(e); return false; }
+  }
+  apriFoglio({ tipo: "accessoFatto", zona });
+  return true;
+}
+async function accessoCopia(testo) { try { await navigator.clipboard.writeText(testo); toast("Indirizzo copiato ✓ Incollalo nella casella Email"); } catch (e) { toast("L'indirizzo è: " + testo); } }
 function testoAccesso(zona, login) {
   const qui = location.origin + location.pathname.replace(/index\.html$/, "");
   return `Ciao ${SIG(zona)}, questa è l'app delle Stanze di Ricci 👉 ${qui}\nPer entrare scrivi il nome: ${login}\nLa password te la dico io.`;
@@ -17454,7 +17451,8 @@ function disegnaFoglio() {
   else if (f.tipo === "patto") html = foglioPatto(f);
   else if (f.tipo === "messaggio") html = foglioMessaggio(f);
   else if (f.tipo === "dico") html = foglioDico(f);   // 1.123.0: «Di' alle signore»
-  else if (f.tipo === "accesso") html = foglioAccesso(f);   // 1.124.0: il nome e la password per una signora
+  else if (f.tipo === "accesso") html = foglioAccesso(f);   // 1.124.0 · 1.124.1: solo il nome per entrare
+  else if (f.tipo === "accessoPasso") html = foglioAccessoPasso(f);   // 1.124.1: la password si mette su Google
   else if (f.tipo === "accessoFatto") html = foglioAccessoFatto(f);
   else if (f.tipo === "alloggiato") html = foglioAlloggiato(f);   // 1.56.0
   else if (f.tipo === "alWs") html = foglioAlWs(f);   // 1.56.1
@@ -17518,32 +17516,51 @@ function foglioDico(f) {
     const m = messaggioPer(g, z.id), l = m ? mdmLettoDa(g, z.id) : null, q = quandoEtichetta(g);
     return `<button type="button" class="dico-g${m ? " pieno" : ""}" data-dico="${esc(z.id)}|${g}" aria-label="${esc(z.nome)}, ${esc(q.toLowerCase())}: ${m ? "leggi o cambia il messaggio" : "tocca e parla"}"><span class="dico-q"><b>${esc(q)}</b><small>${esc(L.dataLunga(g))}</small></span>${m ? `<span class="dico-x">${esc(m.testo)}</span><span class="dico-s ${l ? "si" : "no"}">${l ? `✓ Letto alle ${esc(L.oraBreve(l.ora))}` : "Non ancora letto"}</span>` : `<span class="dico-v">${CASA_ICO.mic}<span>Tocca e parla</span></span>`}</button>`;
   };
-  // 1.124.0: può entrare nell'app? (se no, lo dice e fa creare l'accesso da qui)
+  // 1.124.0: può entrare nell'app? · 1.124.1: tre casi: niente (dalle l'accesso), manca la password (ultimo passo), a posto
   const accesso = (z) => { const r = accessoDi(z.id);
-    return r ? `<div class="dico-acc si"><span>✓ Entra nell'app col nome <b>${esc(accessoNome(r))}</b></span><button type="button" class="dico-acc-rifai" data-dico-accesso="${esc(z.id)}">Rifai l'accesso</button></div>`
-      : `<button type="button" class="dico-acc no" data-dico-accesso="${esc(z.id)}"><span class="dico-acc-ico" aria-hidden="true">🔑</span><span>${esc(z.nome)} non può ancora entrare nell'app. <b>Tocca qui: dalle l'accesso</b></span></button>`; };
+    if (r && r.passwordFatta) return `<div class="dico-acc si"><span>✓ Entra nell'app col nome <b>${esc(accessoNome(r))}</b></span><button type="button" class="dico-acc-rifai" data-dico-accesso="${esc(z.id)}">Nome e password</button></div>`;
+    return `<button type="button" class="dico-acc no" data-dico-accesso="${esc(z.id)}"><span class="dico-acc-ico" aria-hidden="true">🔑</span><span>${r ? `Manca la password di ${esc(z.nome)}. <b>Tocca qui: è l'ultimo passo</b>` : `${esc(z.nome)} non può ancora entrare nell'app. <b>Tocca qui: dalle l'accesso</b>`}</span></button>`; };
   // 1.124.0: la scelta: in automatico (come prima) oppure solo quello che dice lui
   const scelta = `<section class="dico-modo" role="group" aria-label="Che cosa vedono le signore nell'app"><div class="dico-modo-t">Nell'app le signore vedono:</div><div class="dico-modo-b"><button type="button" data-dico-modo="auto" aria-pressed="${solo ? "false" : "true"}">In automatico</button><button type="button" data-dico-modo="solo" aria-pressed="${solo ? "true" : "false"}">Solo quello che dico io</button></div><p class="dico-modo-x">${solo ? "Solo quello che scrivi tu qui. Niente camere e niente stelle messe dall'app." : "Le camere e le stelle che prepara l'app, più quello che scrivi tu qui."}</p></section>`;
   return `<h3 class="dico-h">Di' alle signore cosa fare</h3>${sg.length ? scelta : ""}<p class="dico-come">Scegli a chi e per quando, poi parla. Lei lo trova scritto grande in cima alla sua app.</p>
     ${sg.length ? sg.map(z => `<section class="dico-sig"><div class="dico-nome"><i aria-hidden="true">${esc(String(z.nome || "?").charAt(0).toUpperCase())}</i><b>${esc(z.nome)}</b></div>${accesso(z)}${riga(z, domani)}${riga(z, oggi)}</section>`).join("") : `<p class="dico-come">Non c'è nessuna signora attiva: aggiungile in Paghe → Le signore.</p>`}`;
 }
-// 1.124.0: il nome e la password per entrare: li sceglie e li scrive Michele (la password non si conserva)
+// 1.124.1: qui si sceglie solo IL NOME per entrare. La password non passa dall'app: si mette sulla pagina di Google.
 function foglioAccesso(f) {
-  const nome = SIG(f.zona), c = accessoDi(f.zona), proposto = accessoNomePulito(f.nome ?? (c ? "" : nome));
+  const nome = SIG(f.zona), c = accessoDi(f.zona), proposto = accessoNomePulito(f.nome ?? (c ? accessoNome(c) : nome));
   return `<button type="button" class="dico-torna" data-dico-torna>‹ Le signore</button>
-    <h3 class="dico-h">L'accesso per ${esc(nome)}</h3><p class="dico-come">Per entrare nell'app ${esc(nome)} scrive un nome e una password. Li scegli tu adesso, poi glieli dici.${c ? ` Adesso entra col nome «${esc(accessoNome(c))}»: con quello nuovo, quello di prima non va più.` : ""}</p>
+    <h3 class="dico-h">L'accesso per ${esc(nome)}</h3><p class="dico-come">Per entrare nell'app ${esc(nome)} scrive un nome e una password. Qui scegli <b>il nome</b>. La password la metti subito dopo, sulla pagina di Google: ti dico io come.${c ? ` Adesso entra col nome «${esc(accessoNome(c))}»: se lo cambi, quello di prima non va più e la password va rimessa.` : ""}</p>
     <div class="campo"><label for="accNome" class="dico-eti">Il nome per entrare (minuscolo, senza spazi)</label><input id="accNome" class="dico-in" data-keep type="text" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(proposto)}" placeholder="per esempio: selena"></div>
-    <div class="campo"><label for="accPw" class="dico-eti">La password (almeno 6 lettere o numeri)</label><input id="accPw" class="dico-in" data-keep type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="" placeholder="sceglila tu"></div>
-    <button type="button" class="big main dico-manda" data-acc-crea>Crea l'accesso</button>
-    <p class="dico-come" style="margin-top:12px">La password la vedi solo adesso: scrivitela. L'app non la conserva.</p>`;
+    <button type="button" class="big main dico-manda" data-acc-crea>Avanti</button>`;
+}
+// 1.124.1: l'ultimo passo, sulla pagina di Google (dal PC): «Aggiungi utente», l'indirizzo scritto qui, la password scelta da lui
+function foglioAccessoPasso(f) {
+  const nome = SIG(f.zona), r = accessoDi(f.zona), login = (r && accessoNome(r)) || f.login || "", email = emailDi(login), fatta = !!(r && r.passwordFatta);
+  return `<button type="button" class="dico-torna" data-dico-torna>‹ Le signore</button>
+    <h3 class="dico-h">${fatta ? `Cambiare la password di ${esc(nome)}` : `Ultimo passo: la password di ${esc(nome)}`}</h3>
+    <p class="dico-come">Il nome per entrare è <b>${esc(login)}</b>. La password si mette sulla pagina di Google, <b>dal PC</b>. L'app non la vede mai.</p>
+    <ol class="acc-passi">
+      <li><span>Dal PC apri la pagina di Google.</span><a class="acc-b" href="${esc(accessoGoogleLink())}" target="_blank" rel="noopener">Apri la pagina di Google</a></li>
+      ${fatta ? `<li><span>Cerca l'indirizzo <b>${esc(email)}</b>. A destra ha tre puntini: premili e scegli <b>«Elimina account»</b>.</span></li>` : ""}
+      <li><span>Premi il tasto azzurro <b>«Aggiungi utente»</b>.</span></li>
+      <li><span>Nella casella <b>Email</b> scrivi:</span><span class="acc-ind">${esc(email)}</span><button type="button" class="acc-b" data-acc-copia="${esc(email)}">Copia l'indirizzo</button></li>
+      <li><span>Nella casella <b>Password</b> scrivine una scelta da te (almeno 6 lettere o numeri). <b>Scrivitela</b>: a ${esc(nome)} la dici tu.</span></li>
+      <li><span>Premi di nuovo <b>«Aggiungi utente»</b>.</span></li>
+    </ol>
+    <button type="button" class="big main dico-manda" data-acc-fatta>${fatta ? "✓ Fatto" : "✓ Fatto: l'ho aggiunta su Google"}</button>
+    ${fatta ? "" : `<button type="button" class="big undo dico-parla" data-acc-nome>Cambia il nome per entrare</button>`}`;
 }
 function foglioAccessoFatto(f) {
-  const nome = SIG(f.zona);
-  return `<h3 class="dico-h">✓ Fatto: ${esc(nome)} può entrare</h3>
-    <p class="dico-fatto">Nome: <b>${esc(f.login)}</b><br>Password: quella che hai scritto adesso.</p>
+  const nome = SIG(f.zona), r = accessoDi(f.zona), login = (r && accessoNome(r)) || f.login || "";
+  return `<h3 class="dico-h">✓ ${esc(nome)} può entrare</h3>
+    <p class="dico-fatto">Nome: <b>${esc(login)}</b><br>Password: quella che hai messo su Google.</p>
     <p class="dico-come">Mandale il collegamento dell'app. La password dilla tu a lei.</p>
     <button type="button" class="big main dico-wa" data-acc-wa>Mandale su WhatsApp come si entra</button>
-    <button type="button" class="big undo dico-parla" data-dico-torna>‹ Torna alle signore</button>`;
+    <button type="button" class="big undo dico-parla" data-dico-torna>‹ Torna alle signore</button>
+    <details class="acc-altro"><summary>Password dimenticata, o nome da cambiare</summary>
+      <button type="button" class="acc-b" data-acc-passo>Cambia la password</button>
+      <button type="button" class="acc-b" data-acc-nome>Cambia il nome per entrare</button>
+    </details>`;
 }
 function foglioMessaggioPer(f) {
   const m = messaggioPer(f.giorno, f.zona), nome = SIG(f.zona), q = quandoEtichetta(f.giorno).toLowerCase(), l = m ? mdmLettoDa(f.giorno, f.zona) : null;
@@ -19509,19 +19526,30 @@ function collegaFoglio() {
     collegaAnteprimaDettatura(f);
     return;
   }
-  if (f.tipo === "accesso") {   // 1.124.0: la password la scrive Michele; qui non si conserva
-    document.querySelectorAll("[data-acc-crea]").forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; const ok = await accessoCrea(f.zona, $("#accNome").value, $("#accPw").value); if (!ok) b.disabled = false; });
+  if (f.tipo === "accesso") {   // 1.124.1: qui solo il nome; la password si mette sulla pagina di Google
+    const vai = async (b) => { if (!b || b.disabled) return; b.disabled = true; const ok = await accessoCrea(f.zona, $("#accNome").value); if (!ok) b.disabled = false; };
+    document.querySelectorAll("[data-acc-crea]").forEach(b => b.onclick = () => vai(b));
+    const inNome = $("#accNome"); if (inNome) inNome.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); vai(document.querySelector("[data-acc-crea]")); } };
+    document.querySelectorAll("[data-dico-torna]").forEach(b => b.onclick = () => apriFoglio({ tipo: "dico" }));
+    return;
+  }
+  if (f.tipo === "accessoPasso") {   // 1.124.1: l'ultimo passo, su Google
+    document.querySelectorAll("[data-acc-copia]").forEach(b => b.onclick = () => accessoCopia(b.dataset.accCopia));
+    document.querySelectorAll("[data-acc-fatta]").forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; const ok = await accessoPasswordFatta(f.zona); if (!ok) b.disabled = false; });
+    document.querySelectorAll("[data-acc-nome]").forEach(b => b.onclick = () => apriFoglio({ tipo: "accesso", zona: f.zona }));
     document.querySelectorAll("[data-dico-torna]").forEach(b => b.onclick = () => apriFoglio({ tipo: "dico" }));
     return;
   }
   if (f.tipo === "accessoFatto") {
-    document.querySelectorAll("[data-acc-wa]").forEach(b => b.onclick = () => apriWhatsApp(testoAccesso(f.zona, f.login)));
+    document.querySelectorAll("[data-acc-wa]").forEach(b => b.onclick = () => { const r = accessoDi(f.zona); apriWhatsApp(testoAccesso(f.zona, (r && accessoNome(r)) || f.login || "")); });
+    document.querySelectorAll("[data-acc-passo]").forEach(b => b.onclick = () => apriFoglio({ tipo: "accessoPasso", zona: f.zona }));
+    document.querySelectorAll("[data-acc-nome]").forEach(b => b.onclick = () => apriFoglio({ tipo: "accesso", zona: f.zona }));
     document.querySelectorAll("[data-dico-torna]").forEach(b => b.onclick = () => apriFoglio({ tipo: "dico" }));
     return;
   }
   if (f.tipo === "dico") {   // 1.123.0: tocchi una signora e un giorno: se c'è già un messaggio lo apri, se no parli subito
     document.querySelectorAll("[data-dico-modo]").forEach(b => b.onclick = () => dicoModoCambia(b.dataset.dicoModo === "solo"));   // 1.124.0
-    document.querySelectorAll("[data-dico-accesso]").forEach(b => b.onclick = () => apriFoglio({ tipo: "accesso", zona: b.dataset.dicoAccesso }));
+    document.querySelectorAll("[data-dico-accesso]").forEach(b => b.onclick = () => accessoApri(b.dataset.dicoAccesso));   // 1.124.1: il nome, l'ultimo passo o il riepilogo
     document.querySelectorAll("[data-dico]").forEach(b => b.onclick = () => { const [z, g] = String(b.dataset.dico || "").split("|"); if (!z || !g) return; if (messaggioPer(g, z)) apriFoglio({ tipo: "messaggio", giorno: g, zona: z }); else dettaMessaggio(g, z); });
     return;
   }
