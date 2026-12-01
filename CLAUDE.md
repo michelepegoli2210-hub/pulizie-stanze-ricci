@@ -306,6 +306,20 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   non contano tra i messaggi da leggere (`mdmRicevuta`). Un messaggio cambiato va riletto (l'impronta cambia).
   Il telefono delle signore NON riceve notifiche dall'app (le iscrizioni stanno in `importazioni`, che loro non possono
   scrivere): per quelle servirebbero regole nuove. Tenerla SEMPLICE: è nata perché il resto era troppo complicato.
+  1.124.0, LA SCELTA (sua, vista la 1.123.0: «io devo poter scegliere se farla andare in automatico come abbiamo fatto per
+  tanto tempo, oppure fare soltanto in via comunicativa… con le stesse grafiche… come ce l'hanno adesso… in maniera tale
+  che possa controllare io»; sulle stelle: «non lo so»): in cima a «Di' alle signore» due tasti, «In automatico» e «Solo
+  quello che dico io» (`impostazioni/governante.soloDico`, `soloDico()`, `dicoModoCambia`). Con «solo io» i DATI non
+  cambiano (il piano resta, per lui): cambia solo la pagina della signora (`vistaSoloDico`: il saluto, i suoi messaggi, i
+  lavori dati a mano; niente camere, stelle, «Ho finito», orario; `guidaPassi` dice il suo messaggio). NON spegnere il piano
+  cancellando le pulizie: un altro telefono con l'app di prima le rifarebbe, e i due si farebbero la guerra a scrivere.
+  L'ACCESSO DELLE SIGNORE (1/12: nei dati veri nessuna signora aveva la scheda in `ruoli`: non potevano entrare; e la
+  pagina a chat di ArgonCloud, `vistaArgon`, è quella che vedono davvero): in «Di' alle signore» ogni signora ha «✓ Entra
+  col nome …» oppure «dalle l'accesso» (`foglioAccesso`, `accessoCrea`): il nome e la PASSWORD li sceglie e li scrive
+  Michele; l'app crea l'utente col servizio di Google (`accessoGoogle`: accounts:signUp con la chiave pubblica dell'app) e la
+  scheda `ruoli/<email>`. La password non si conserva e non va in nessun registro. Mai un nome dei titolari
+  (`PROPRIETARI_BASE`): una scheda «signora» su quell'indirizzo toglierebbe i permessi al titolare. Nelle prove il
+  servizio di Google è sempre finto: MAI creare utenti veri per provare.
 - Gli arrivi dai siti in rosso (1.116.0; sua: «quando… ci fosse un Booking, oppure un Expedia, oppure un Airbnb, oppure [la
   Ciclovia], deve essere scritto rosso, perché la camera poi va preparata un po' meglio»): un soggiorno con «Da dove
   arriva» diverso da Diretto (`canaleDi`, `sitoDi`; la Ciclovia è tra i `CANALI` dalla 1.116.0) è rosso: il tondino su
