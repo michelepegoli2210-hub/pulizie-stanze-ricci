@@ -18,7 +18,7 @@ import * as GESTI from "./gesti.js";
 import * as BOCCA from "./bocca.js";
 import * as DOC from "./documenti.js";   // 1.56.0: la foto del documento → Alloggiati Web
 
-export const VERSIONE = "1.122.0";
+export const VERSIONE = "1.123.0";
 
 // Icone (SVG semplici, tratto 2px). Si usano con ICONA("nome").
 const ICONE_SVG = {
@@ -2023,12 +2023,76 @@ function vistaAddetta() {
   let corpo;
   if (S.vista === "soldi") corpo = vistaSoldi(z) + `<section class="card center"><button class="big undo" data-esci>Esci dall'app (poi serve di nuovo la password)</button></section>`;
   else if (S.vista === "controlli" && ctrl) corpo = vistaControlliCollega(z);
-  else corpo = argonLei() ? vistaArgon(z) : cardTurno(z, S.giorno !== L.oggiISO()) + (vistaSignoreFacile() ? vistaBimbo(z) : vistaSignoreSemplice() ? vistaNonnaSemplice(z) : vistaNonnaOggi(z));   // 1.12.0 ArgonCloud
+  else corpo = argonLei() ? vistaArgon(z) : mdmHtml(z, S.giorno) + cardTurno(z, S.giorno !== L.oggiISO()) + (vistaSignoreFacile() ? vistaBimbo(z) : vistaSignoreSemplice() ? vistaNonnaSemplice(z) : vistaNonnaOggi(z));   // 1.12.0 ArgonCloud
   return corpo + (argonLei() ? "" : nav);   // 1.55.4: con la pagina-chat niente barra in basso (i soldi dall'icona in alto)
 }
 
 // Messaggio del giorno scritto dai proprietari (impostazioni/messaggi: una voce per giorno)
 function messaggioDelGiorno(iso) { const m = S.messaggi?.[iso]; return m && m.testo ? m : null; }
+// ---- 1.123.0 · «DI' ALLE SIGNORE» (Michele, 1/12/2026: «io devo poter dire tramite l'app che cosa devono fare le donne
+// delle pulizie… gli mando già i messaggi il giorno prima… potrei comunicarglielo attraverso l'applicazione… io devo avere
+// la possibilità di comunicare, altrimenti io non la userò mai… a Selena… le aggiorno l'applicazione, vai a vedere
+// l'applicazione per il giorno dopo»).
+// Un messaggio per UNA signora, per un giorno. Sta in impostazioni/messaggi (lo scrive solo il titolare, le signore lo
+// leggono), dentro al giorno, in `per.<zona>`: { testo, ora, da }. Lei lo trova in cima alla sua pagina, scritto grande, col
+// tasto «HO LETTO»: il «letto» è un messaggio suo per Michele (messaggi_signore, tipo «letto|giorno|impronta»), così le
+// regole di Firebase NON cambiano. Niente IA: la dettatura è quella del telefono. L'avviso «guarda l'app» lo manda lui su
+// WhatsApp con un tasto (il telefono delle signore non riceve notifiche dall'app: per quelle servirebbero regole nuove).
+function messaggioPer(iso, zona) { const m = S.messaggi?.[iso]?.per?.[zona]; return m && m.testo ? m : null; }
+function mdmTipo(iso, m) { return `letto|${iso}|${chiaveVoce(String(m.ora || "") + "|" + String(m.testo || ""))}`; }   // un messaggio cambiato va riletto
+function mdmRicevuta(m) { return String((m && m.tipo) || "").startsWith("letto|"); }
+// dalla parte di Michele: lei l'ha letto? (il primo «letto» di quella signora per quel messaggio)
+function mdmLettoDa(iso, zona) {
+  const m = messaggioPer(iso, zona); if (!m) return null; const t = mdmTipo(iso, m);
+  return Object.values(S.messaggiSig || {}).filter(x => x && x.zona === zona && x.tipo === t).sort((a, b) => String(a.ora || "").localeCompare(String(b.ora || "")))[0] || null;
+}
+// dalla parte della signora: quali ha già detto di aver letto (resta nel suo telefono)
+function mdmLetti() { try { const x = JSON.parse(localStorage.getItem("ricci_mdm_letti") || "[]"); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
+function mdmHoLetto(iso, zona) { const m = messaggioPer(iso, zona); return !!m && mdmLetti().includes(`${zona}|${mdmTipo(iso, m)}`); }
+// il riquadro in cima alla pagina della signora: oggi e domani (o il giorno che sta guardando)
+function mdmHtml(zona, giornoVisto) {
+  const oggi = L.oggiISO(), giorni = giornoVisto && giornoVisto !== oggi ? [giornoVisto] : [oggi, L.aggiungiGiorni(oggi, 1)];
+  return giorni.map(g => {
+    const m = messaggioPer(g, zona); if (!m) return "";
+    const q = quandoEtichetta(g).toLowerCase(), letto = mdmHoLetto(g, zona), chi = maiuscola(String(m.da || "Michele").trim().split(/\s+/)[0] || "Michele");
+    return `<section class="mdm${letto ? " letto" : ""}" aria-label="${esc(chi)} ti dice per ${esc(q)}"><div class="mdm-t"><span class="mdm-ico" aria-hidden="true">${icoMegafono()}</span><span class="mdm-tt"><b>${esc(chi)} ti dice</b> per ${esc(q)}<small>${esc(L.dataLunga(g))}</small></span></div><p class="mdm-x">${esc(m.testo)}</p>${letto ? `<div class="mdm-ok">✓ Letto. ${esc(chi)} lo sa.</div>` : `<button type="button" class="mdm-b" data-mdm-letto="${esc(g)}">✓ HO LETTO</button>`}</section>`;
+  }).join("");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target && e.target.closest && e.target.closest("[data-mdm-letto]"); if (!b) return;
+  e.preventDefault();
+  const u = S.utente, g = b.dataset.mdmLetto; if (!u || !u.zona) return;
+  const m = messaggioPer(g, u.zona); if (!m || b.disabled) return;
+  b.disabled = true;
+  const ok = await messaggioAMichele(`✓ Ho letto il messaggio per ${quandoEtichetta(g).toLowerCase()} (${L.dataBreve(g)})`, mdmTipo(g, m));
+  if (!ok) { b.disabled = false; toast("Non sono riuscita a dirlo: riprova tra poco."); return; }
+  try { localStorage.setItem("ricci_mdm_letti", JSON.stringify([...mdmLetti(), `${u.zona}|${mdmTipo(g, m)}`].slice(-40))); } catch (er) {}
+  toast("Fatto: adesso sa che hai letto."); disegna();
+});
+// dalla parte di Michele: il tasto della prima pagina apre l'elenco delle signore
+document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("[data-dico-apri]"); if (!b || !puoModificare()) return;
+  e.preventDefault(); apriFoglio({ tipo: "dico" });
+});
+function testoGuardaApp(giorno, zona) {
+  const q = quandoEtichetta(giorno).toLowerCase(), qui = location.origin + location.pathname.replace(/index\.html$/, "");
+  return `Ciao ${SIG(zona)}, ti ho scritto nell'app cosa fare ${["oggi", "domani", "ieri"].includes(q) ? q : q + " " + L.dataBreve(giorno)}. Aprila, leggi e tocca «HO LETTO» 👉 ${qui}`;
+}
+async function salvaMessaggioPer(giorno, zona, testo) {
+  if (!proprietario() || !zona) return;
+  const nuovo = {}; const limite = L.aggiungiGiorni(L.oggiISO(), -60);
+  for (const [k, v] of Object.entries(S.messaggi || {})) if (k >= limite && v && typeof v === "object") nuovo[k] = v;
+  const g = { ...(nuovo[giorno] || {}) }, per = { ...(g.per || {}) };
+  if (testo) per[zona] = { testo: String(testo).slice(0, 1500), da: nomeMio(), ora: S.db.adesso() }; else delete per[zona];
+  if (Object.keys(per).length) g.per = per; else delete g.per;
+  if (Object.keys(g).length) nuovo[giorno] = g; else delete nuovo[giorno];
+  S.messaggi = nuovo; disegna();
+  try {
+    await S.db.salva("impostazioni", "messaggi", nuovo, false);
+    toast(testo ? `Mandato: ${SIG(zona)} lo trova in cima alla sua app` : "Messaggio tolto");
+    apriFoglio(testo ? { tipo: "messaggio", giorno, zona } : { tipo: "dico" });
+  } catch (e) { erroreScrittura(e); }
+}
 // 0.41: le istruzioni pratiche che la governante lascia a una signora per un giorno
 function istruzioniDelGiorno(iso, zona) {
   const l = (S.messaggi?.[iso]?.istruzioni) || [];
@@ -5723,7 +5787,7 @@ function ascoltaMessaggiSig() {
     (e) => { S.messaggiErrore = (e && e.code) || "errore"; disegna(); });
   return () => { if (stopMsgSig) { try { stopMsgSig(); } catch (e) {} stopMsgSig = null; } };
 }
-function messaggiSigNuovi() { return Object.values(S.messaggiSig || {}).filter(m => m && !m.letto).sort((a, b) => String(a.ora || "").localeCompare(String(b.ora || ""))); }
+function messaggiSigNuovi() { return Object.values(S.messaggiSig || {}).filter(m => m && !m.letto && !mdmRicevuta(m)).sort((a, b) => String(a.ora || "").localeCompare(String(b.ora || ""))); }
 function regoleMsgVecchie() { return S.messaggiErrore === "permission-denied"; }
 function quandoMsg(m) {
   const d = String(m.data || m.ora || "").slice(0, 10), oggi = L.oggiISO();
@@ -5741,7 +5805,7 @@ function bannerAvviso(a) {
   return `<div class="av-banner" role="status"><div class="av-eti">🔔 La notifica${ora ? ` delle ${esc(ora)}` : ""}</div>${a.titolo ? `<b class="av-tit">${esc(a.titolo)}</b>` : ""}${a.testo ? `<p class="av-testo">${esc(a.testo).replace(/\n/g, "<br>")}</p>` : ""}</div>`;
 }
 function foglioPostaSig(f) {
-  const tutti = Object.values(S.messaggiSig || {}).filter(Boolean).sort((a, b) => String(b.ora || "").localeCompare(String(a.ora || "")));
+  const tutti = Object.values(S.messaggiSig || {}).filter(m => m && !mdmRicevuta(m)).sort((a, b) => String(b.ora || "").localeCompare(String(a.ora || "")));
   const nuovi = tutti.filter(m => !m.letto), letti = tutti.filter(m => m.letto).slice(0, 15);
   return `${f.avviso ? bannerAvviso(f.avviso) : ""}<h3>💬 Messaggi dalle signore</h3>
     <p class="muted small" style="margin:0 0 10px">Quello che ti scrivono dalla chat della governante: quando toccano «Sì, scrivilo a Michele» o ti mandano una foto. Ti arriva anche la notifica sul telefono.</p>
@@ -6201,7 +6265,7 @@ function vistaArgon(z) {
   const rifiuti = RIFIUTI.find(r => r.giorno === (L.giornoSettimana(giorno) + 1) % 7);
   const bidoni = rifiuti && z === "ap" ? `<section class="gs-avviso">${ICONA("bidone")}<span>${anteprima ? "Quella sera" : "Stasera"} fuori: <b>${esc(rifiuti.cosa.replace(/^./, ch => ch.toUpperCase()))}</b></span></section>` : "";
   // 1.55.0: in cima i messaggi della governante come in WhatsApp (il cartellino della data, le bolle, il tasto «Sono arrivata»)
-  const chat = `<section class="wa-chat" aria-label="I messaggi della governante"><div class="wa-giorno"><span>${esc(anteprima ? maiuscola(L.dataLunga(giorno)) : "Oggi")}</span></div>${ciao}${messaggio}${fare}</section>`;
+  const chat = `<section class="wa-chat" aria-label="I messaggi della governante"><div class="wa-giorno"><span>${esc(anteprima ? maiuscola(L.dataLunga(giorno)) : "Oggi")}</span></div>${ciao}${mdmHtml(z, anteprima ? giorno : null)}${messaggio}${fare}</section>`;
   if (anteprima) return `<div class="lg-pagina wa-pagina">${chat}${schede}${mappa}${bidoni}${chatHtml()}${voce}</div>`;
   return `<div class="lg-pagina wa-pagina">${chat}${cardVisto(z)}${sospesa}${schede}${tasto}${spiegazioni}${bloccoControlli(z, oggi)}${mappa}${lgMuta()}${bidoni}${chatHtml()}${voce}</div>`;
 }
@@ -9286,8 +9350,12 @@ function vistaManutenzionePremium() {
     ${fatti.length ? `<section class="m13-fatti"><details><summary>Fatti (${fatti.length})</summary><div class="m13-lista">${fatti.slice(0, 40).map(m => riga(m, true)).join("")}</div></details></section>` : ""}`;
 }
 // "Detta": si apre il foglio del messaggio e il telefono scrive mentre Michele parla (poi tocca "Manda alle signore")
-function dettaMessaggio(giorno) {
-  apriFoglio({ tipo: "messaggio", giorno });
+function dettaMessaggio(giorno, zona) {
+  apriFoglio({ tipo: "messaggio", giorno, ...(zona ? { zona } : {}) });
+  dettaNelMessaggio();
+}
+// 1.123.0: la dettatura dentro il foglio del messaggio (anche dal tasto «Parla» del foglio, per una signora sola)
+function dettaNelMessaggio() {
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   const ta = () => document.getElementById("msgTesto");
   if (!R) { setTimeout(() => { const x = ta(); if (x) x.focus(); }, 80); toast("Per dettare usa il microfono della tastiera"); return; }
@@ -10554,6 +10622,12 @@ function notizieFacili(ls, fatte, man, dom) {
   const manUrg = lavoriAperti().filter(m => urgenza(m) > 0).length;   // 1.116.0: i guasti urgenti, nel tondino rosso
   out.push({ k: "manutenzione", vai: "manutenzione", ico: icoChiave(), n: String(man), rossi: manUrg, parole: man === 1 ? "guasto" : "guasti", corto: man === 1 ? "guasto" : "guasti", tono: man > 0 ? "att" : "",
     dici: man ? `${man} ${man === 1 ? "guasto" : "guasti"} da aggiustare${manUrg ? `, ${manUrg === 1 ? "uno urgente" : manUrg + " urgenti"}` : ""}` : "Nessun guasto" });
+  // 1.123.0 (Michele: «io devo poter dire tramite l'app che cosa devono fare le donne delle pulizie»): il megafono apre
+  // «Di' alle signore»; nel tondo quanti messaggi ha scritto per oggi e per domani («+» = ancora nessuno)
+  if (puoModificare() && signore().length) {
+    const nd = [oggi, domani].reduce((t, g) => t + signore().filter(z => messaggioPer(g, z.id)).length, 0);
+    out.push({ k: "dico", ico: icoMegafono(), n: nd ? String(nd) : "+", parole: "di' alle signore cosa fare", corto: "di' alle signore", tono: "", larga: true, attr: "data-dico-apri", dici: nd ? `Di' alle signore cosa fare: ${nd === 1 ? "un messaggio scritto" : nd + " messaggi scritti"}` : "Di' alle signore cosa fare" });
+  }
   const nm = messaggiSigNuovi();   // 1.55.13: i messaggi delle signore per Michele
   if (nm.length) out.push({ k: "messaggi", vai: "messaggi", ico: icoBusta(), n: String(nm.length), parole: nm.length === 1 ? `messaggio di ${nm[0].nome || "una signora"}` : "messaggi dalle signore", corto: nm.length === 1 ? "messaggio" : "messaggi", tono: "att", larga: true, dici: nm.length === 1 ? `${nm[0].nome || "Una signora"} ti ha scritto: ${nm[0].testo || "una foto"}` : `${nm.length} messaggi dalle signore` });
   if (spintaDaProporre()) out.push({ k: "spintaGh", vai: "spintaGh", ico: icoNuvola(), n: "⚡", mn: "⚡", parole: "un passo per te: le notifiche subito", corto: "notifiche", tono: "att", larga: true, dici: "Un passo per te: con una chiave di GitHub le notifiche partono subito da questo PC" });   // 1.55.14
@@ -10590,6 +10664,10 @@ function figurineFacili(ls, fatte, man, dom) {
     : `<button type="button" class="csf-c${o.tono ? " " + o.tono : ""}" ${o.attr || `data-casa-vai="${o.vai}"`} aria-label="${esc(o.dici)}"><span class="csf-ico" aria-hidden="true">${o.ico}</span><span class="csf-nn"><b class="csf-n${o.k === "pulizie" ? " bianco" : ""}${String(o.mn || o.n) === "0" ? " zero" : ""}">${esc(o.mn || o.n)}</b>${o.rossi ? `<b class="csf-r">${o.rossi}</b>` : ""}</span><span class="csf-p">${esc(o.corto)}</span></button>`).join("") };   // 1.116.0: il numero nel tondo
 }
 // la busta (le chat lette da Sofia: dalla 1.53 non si usa più in Oggi) e il triangolo (un problema in una camera)
+// 1.123.0: il megafono di «Di' alle signore» (niente rosso: non è un allarme)
+function icoMegafono() {
+  return `<svg class="of-svg" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><path d="M21 15.2L39.5 6.2c1-.5 2.1.2 2.1 1.3v25c0 1.1-1.1 1.8-2.1 1.3L21 24.8z" fill="#FBE3A6" stroke="#0F172A" stroke-width="1.9" stroke-linejoin="round"/><rect x="11.5" y="14.6" width="10.5" height="10.8" rx="3" fill="#2563EB" stroke="#0F172A" stroke-width="1.9"/><path d="M15 25.4l1.9 7.6c.3 1.1 1.4 1.8 2.5 1.5l1.3-.3c1.1-.3 1.8-1.4 1.5-2.5l-1.6-6.3" fill="#93C5FD" stroke="#0F172A" stroke-width="1.7" stroke-linejoin="round"/><path d="M46.5 14.2c2 1.5 3 3.4 3 5.8s-1 4.3-3 5.8" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round"/><path d="M51 9.6c3.6 2.7 5.4 6.2 5.4 10.4S54.6 27.7 51 30.4" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+}
 function icoBusta() {
   return `<svg class="of-svg" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><rect x="13" y="8" width="38" height="27" rx="3.5" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.8"/><path d="M14.5 10.2L32 24L49.5 10.2" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 33L26.5 21.5M49.5 33L37.5 21.5" stroke="#93C5FD" stroke-width="1.5" stroke-linecap="round"/><circle cx="50.5" cy="9" r="6.2" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.6"/></svg>`;
 }
@@ -11566,7 +11644,7 @@ async function eseguiMani(a) {
       const nuovo = {}; const limite = L.aggiungiGiorni(oggi, -60);
       for (const [k, v] of Object.entries(S.messaggi || {})) if (k >= limite && v && typeof v === "object") nuovo[k] = { ...v };
       const g = nuovo[a.giorno] || {};
-      if (a.modo === "togli") { delete g.testo; delete g.da; delete g.ora; if ((g.istruzioni || []).length) nuovo[a.giorno] = g; else delete nuovo[a.giorno]; }
+      if (a.modo === "togli") { delete g.testo; delete g.da; delete g.ora; if ((g.istruzioni || []).length || (g.per && Object.keys(g.per).length)) nuovo[a.giorno] = g; else delete nuovo[a.giorno]; }
       else nuovo[a.giorno] = { ...g, testo: g.testo ? `${g.testo} · ${a.testo}` : a.testo, da: "la governante", ora: adesso };
       S.messaggi = nuovo; await S.db.salva("impostazioni", "messaggi", nuovo, false); disegna();
       if (a.modo !== "togli" && !a.muto) inviaTelegram(testoMessaggioGiorno(a.giorno, nuovo[a.giorno].testo), "messaggio");   // 1.51.0: muto = dalla lettura delle chat
@@ -13557,7 +13635,7 @@ async function salvaChat(nuovo) {
 async function scriviMessaggio(giorno, testo) {
   const nuovo = {}; const limite = L.aggiungiGiorni(L.oggiISO(), -60);
   for (const [k, v] of Object.entries(S.messaggi || {})) if (k >= limite && v && typeof v === "object") nuovo[k] = v;
-  nuovo[giorno] = { testo, da: "la governante", ora: S.db.adesso() };
+  nuovo[giorno] = { ...(nuovo[giorno] && nuovo[giorno].per ? { per: nuovo[giorno].per } : {}), testo, da: "la governante", ora: S.db.adesso() };   // 1.123.0: i messaggi per una signora sola restano
   S.messaggi = nuovo;
   await S.db.salva("impostazioni", "messaggi", nuovo, false);
   inviaTelegram(testoMessaggioGiorno(giorno, testo), "messaggio");
@@ -17291,6 +17369,7 @@ function disegnaFoglio() {
   else if (f.tipo === "inizio") html = foglioInizioFacile(f);   // 1.22.0: la camera facile (tutti i passi restano dentro, chiusi)
   else if (f.tipo === "patto") html = foglioPatto(f);
   else if (f.tipo === "messaggio") html = foglioMessaggio(f);
+  else if (f.tipo === "dico") html = foglioDico(f);   // 1.123.0: «Di' alle signore»
   else if (f.tipo === "alloggiato") html = foglioAlloggiato(f);   // 1.56.0
   else if (f.tipo === "alWs") html = foglioAlWs(f);   // 1.56.1
   else if (f.tipo === "cassetta") html = foglioCassetta(f);   // 1.64.0
@@ -17346,8 +17425,30 @@ function disegnaFoglio() {
 }
 
 // Messaggio del giorno alle signore (lo scrivono i proprietari dalla schermata "Oggi")
+// 1.123.0 · «Di' alle signore»: l'elenco (ogni signora, domani e oggi) e il foglio del messaggio per una signora
+function foglioDico(f) {
+  const oggi = L.oggiISO(), domani = L.aggiungiGiorni(oggi, 1), sg = signore();
+  const riga = (z, g) => {
+    const m = messaggioPer(g, z.id), l = m ? mdmLettoDa(g, z.id) : null, q = quandoEtichetta(g);
+    return `<button type="button" class="dico-g${m ? " pieno" : ""}" data-dico="${esc(z.id)}|${g}" aria-label="${esc(z.nome)}, ${esc(q.toLowerCase())}: ${m ? "leggi o cambia il messaggio" : "tocca e parla"}"><span class="dico-q"><b>${esc(q)}</b><small>${esc(L.dataLunga(g))}</small></span>${m ? `<span class="dico-x">${esc(m.testo)}</span><span class="dico-s ${l ? "si" : "no"}">${l ? `✓ Letto alle ${esc(L.oraBreve(l.ora))}` : "Non ancora letto"}</span>` : `<span class="dico-v">${CASA_ICO.mic}<span>Tocca e parla</span></span>`}</button>`;
+  };
+  return `<h3 class="dico-h">Di' alle signore cosa fare</h3><p class="dico-come">Scegli a chi e per quando, poi parla. Lei lo trova scritto grande in cima alla sua app.</p>
+    ${sg.length ? sg.map(z => `<section class="dico-sig"><div class="dico-nome"><i aria-hidden="true">${esc(String(z.nome || "?").charAt(0).toUpperCase())}</i><b>${esc(z.nome)}</b></div>${riga(z, domani)}${riga(z, oggi)}</section>`).join("") : `<p class="dico-come">Non c'è nessuna signora attiva: aggiungile in Paghe → Le signore.</p>`}`;
+}
+function foglioMessaggioPer(f) {
+  const m = messaggioPer(f.giorno, f.zona), nome = SIG(f.zona), q = quandoEtichetta(f.giorno).toLowerCase(), l = m ? mdmLettoDa(f.giorno, f.zona) : null;
+  return `<button type="button" class="dico-torna" data-dico-torna>‹ Le signore</button>
+    <h3 class="dico-h">Per ${esc(nome)} · ${esc(q)}</h3><p class="dico-come">${esc(maiuscola(L.dataLunga(f.giorno)))}. Lo trova scritto grande in cima alla sua app.</p>
+    <div class="campo"><label for="msgTesto" class="dico-eti">Cosa deve fare</label><textarea id="msgTesto" class="dico-ta" data-keep placeholder="Parla, oppure scrivi qui. Per esempio: fai Aurora e Tramonto, cambio completo. Asciugamani doppi in Alba.">${esc(f.testo ?? m?.testo ?? "")}</textarea></div>
+    <button type="button" class="big undo dico-parla" data-dico-parla>${CASA_ICO.mic}<span>Parla</span></button>
+    <button type="button" class="big main dico-manda" data-salva-msg>Manda a ${esc(nome)}</button>
+    ${m ? `<p class="dico-stato ${l ? "si" : "no"}">${l ? `✓ ${esc(nome)} ha letto alle ${esc(L.oraBreve(l.ora))}` : `${esc(nome)} non l'ha ancora letto`}</p>
+    <button type="button" class="big undo dico-wa" data-whatsapp-msg>Avvisala su WhatsApp: «guarda l'app»</button>
+    <button type="button" class="big undo dico-togli" data-togli-msg>Togli il messaggio</button>` : ""}`;
+}
 function foglioMessaggio(f) {
-  const m = S.messaggi[f.giorno];
+  if (f.zona) return foglioMessaggioPer(f);   // 1.123.0
+  const m = messaggioDelGiorno(f.giorno);   // 1.123.0: un giorno che ha solo i messaggi per una signora non ha «il messaggio alle signore»
   return `<h3>Messaggio alle signore</h3><div class="muted">${esc(quandoEtichetta(f.giorno))} · ${esc(L.dataLunga(f.giorno))} · lo vedono in cima alla loro schermata e quando aprono una camera</div>
     <div class="campo"><label for="msgTesto">Cosa vuoi dire</label><textarea id="msgTesto" data-keep placeholder="es. Oggi arrivano i Ferri alle 15: Salvatore pronta per le 14. Grazie!" style="min-height:120px">${esc(f.testo ?? m?.testo ?? "")}</textarea></div>
     <div class="scelte">${["Grazie di tutto!", "Oggi arrivano ospiti nel pomeriggio", "Lasciate le chiavi sul tavolo", "Asciugamani doppi per gli operai", "Controllate i frigoriferi"].map(t => `<button type="button" data-chip-testo="msgTesto|${esc(t)}">${esc(t)}</button>`).join("")}</div>
@@ -19298,6 +19399,18 @@ function collegaFoglio() {
     collegaAnteprimaDettatura(f);
     return;
   }
+  if (f.tipo === "dico") {   // 1.123.0: tocchi una signora e un giorno: se c'è già un messaggio lo apri, se no parli subito
+    document.querySelectorAll("[data-dico]").forEach(b => b.onclick = () => { const [z, g] = String(b.dataset.dico || "").split("|"); if (!z || !g) return; if (messaggioPer(g, z)) apriFoglio({ tipo: "messaggio", giorno: g, zona: z }); else dettaMessaggio(g, z); });
+    return;
+  }
+  if (f.tipo === "messaggio" && f.zona) {   // 1.123.0: il messaggio per una signora sola
+    document.querySelectorAll("[data-salva-msg]").forEach(b => b.onclick = () => { const t = $("#msgTesto").value.trim(); if (!t) { toast("Prima parla o scrivi cosa deve fare."); $("#msgTesto").focus(); return; } salvaMessaggioPer(f.giorno, f.zona, t); });
+    document.querySelectorAll("[data-whatsapp-msg]").forEach(b => b.onclick = () => apriWhatsApp(testoGuardaApp(f.giorno, f.zona)));
+    document.querySelectorAll("[data-togli-msg]").forEach(b => b.onclick = async () => { if (await chiedi(`Tolgo il messaggio per ${SIG(f.zona)}?`, { si: "Sì, togli", pericolo: true })) salvaMessaggioPer(f.giorno, f.zona, ""); });
+    document.querySelectorAll("[data-dico-parla]").forEach(b => b.onclick = () => dettaNelMessaggio());
+    document.querySelectorAll("[data-dico-torna]").forEach(b => b.onclick = () => apriFoglio({ tipo: "dico" }));
+    return;
+  }
   if (f.tipo === "messaggio") {
     document.querySelectorAll("[data-salva-msg]").forEach(b => b.onclick = () => salvaMessaggio(f.giorno, $("#msgTesto").value.trim()));
     document.querySelectorAll("[data-whatsapp-msg]").forEach(b => b.onclick = () => { const t = $("#msgTesto").value.trim(); if (!t) { $("#msgTesto").focus(); return; } apriWhatsApp(testoMessaggioGiorno(f.giorno, t)); });
@@ -19547,7 +19660,8 @@ async function salvaMessaggio(giorno, testo) {
   if (!proprietario()) return;
   const nuovo = {}; const limite = L.aggiungiGiorni(L.oggiISO(), -60);
   for (const [k, v] of Object.entries(S.messaggi || {})) if (k >= limite && v && typeof v === "object") nuovo[k] = v;
-  if (testo) nuovo[giorno] = { testo, da: S.utente.nome || S.utente.login || "", ora: S.db.adesso() }; else delete nuovo[giorno];
+  const per0 = nuovo[giorno] && nuovo[giorno].per && Object.keys(nuovo[giorno].per).length ? nuovo[giorno].per : null;   // 1.123.0: i messaggi per una signora sola restano
+  if (testo) nuovo[giorno] = { ...(per0 ? { per: per0 } : {}), testo, da: S.utente.nome || S.utente.login || "", ora: S.db.adesso() }; else if (per0) nuovo[giorno] = { per: per0 }; else delete nuovo[giorno];
   S.messaggi = nuovo; disegna();
   try { await S.db.salva("impostazioni", "messaggi", nuovo, false); chiudiFoglio(); toast(testo ? "Messaggio mandato alle signore" : "Messaggio tolto"); if (testo) inviaTelegram(testoMessaggioGiorno(giorno, testo), "messaggio"); }
   catch (e) { erroreScrittura(e); }

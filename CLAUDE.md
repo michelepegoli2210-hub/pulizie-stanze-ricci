@@ -292,6 +292,20 @@ Claude per farla andare meglio»). Il repository è pubblico: qui dentro, come n
   `text-transform` si eredita: senza, le liste venivano maiuscole a metà. La parte delle signore non cambia (controllato:
   le foto delle loro pagine sono identiche a prima). Col tema scuro «nero» è bianco pieno (`--pp-nero`). Una scritta
   nuova nella prima pagina va aggiunta all'elenco di classi di quel blocco.
+- «Di' alle signore» (1.123.0; sua, 1/12: «io devo poter dire tramite l'app che cosa devono fare le donne delle pulizie… gli
+  mando già i messaggi il giorno prima… io devo avere la possibilità di comunicare, altrimenti io non la userò mai… a
+  Selena… le aggiorno l'applicazione, vai a vedere l'applicazione per il giorno dopo» · «non sto utilizzando…
+  l'applicazione per le donne pulizie perché è complicata»). Nella prima pagina la figurina col megafono (`k: "dico"` in
+  `notizieFacili`, `data-dico-apri`) apre il foglio `dico` (`foglioDico`): ogni signora, DOMANI e OGGI. Tocca e parla
+  (`dettaMessaggio(giorno, zona)`, la dettatura del telefono: niente IA), «Manda a …» (`salvaMessaggioPer`), poi «Avvisala
+  su WhatsApp: guarda l'app» (`testoGuardaApp`: lo manda lui). Il messaggio sta in `impostazioni/messaggi`, dentro al
+  giorno, in `per.<zona>` (`messaggioPer`); il messaggio «per tutte» di prima resta e non li cancella.
+  La signora lo trova IN CIMA alla sua pagina (`mdmHtml`: oggi e domani; sopra «Sono arrivata», e dopo il saluto nella
+  pagina a chat), scritto grande, col tasto «HO LETTO»: è un messaggio suo per Michele (`messaggi_signore`, tipo
+  `letto|giorno|impronta`), così le regole di Firebase non cambiano; lui vede «✓ Letto alle …» (`mdmLettoDa`). I «letto»
+  non contano tra i messaggi da leggere (`mdmRicevuta`). Un messaggio cambiato va riletto (l'impronta cambia).
+  Il telefono delle signore NON riceve notifiche dall'app (le iscrizioni stanno in `importazioni`, che loro non possono
+  scrivere): per quelle servirebbero regole nuove. Tenerla SEMPLICE: è nata perché il resto era troppo complicato.
 - Gli arrivi dai siti in rosso (1.116.0; sua: «quando… ci fosse un Booking, oppure un Expedia, oppure un Airbnb, oppure [la
   Ciclovia], deve essere scritto rosso, perché la camera poi va preparata un po' meglio»): un soggiorno con «Da dove
   arriva» diverso da Diretto (`canaleDi`, `sitoDi`; la Ciclovia è tra i `CANALI` dalla 1.116.0) è rosso: il tondino su

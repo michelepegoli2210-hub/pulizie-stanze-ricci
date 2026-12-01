@@ -3583,6 +3583,11 @@ Michele: «un piccolo codice QR vicino il portone… attraverso la telecamera no
   - Su un telefono nuovo: si accende col link …/?jarvis=1, poi si tocca la casetta: per tre minuti in Altro compare il tasto giallo per caricare il file.
   - **La prenotazione arriva con un'immagine gigante** (Michele, vista la prova nella pagina dell'allarme: «deve essere gigantesca proprio quando è tutto lo schermo… deve essere impressionante»): quadrata, con la chiave e la valigia a matita e la parola PRENOTAZIONE evidenziata in giallo. Anche il tasto «Prova: mandami un avviso» ne manda una uguale con scritto PROVA.
   - **L'app si aggiorna da sola quando ci torni** dopo almeno mezz'ora (se non stai facendo niente): prima restava alla versione vecchia finché non la chiudevi del tutto. E l'avviso «C'è una versione nuova · Aggiorna» adesso si vede anche sopra la pagina di Karen (prima restava sotto, nascosto).
+- **1.123.0** (1/12, Michele: «io devo poter dire tramite l'app che cosa devono fare le donne delle pulizie… gli mando già i messaggi il giorno prima… io devo avere la possibilità di comunicare, altrimenti io non la userò mai»):
+  - **«Di' alle signore».** Nella prima pagina c'è una figurina nuova col megafono. La tocchi, scegli la signora e il giorno (domani o oggi), **parli**, e tocchi «Manda».
+  - **La signora** apre l'app e in cima trova, scritto grande, «Michele ti dice per domani…», col tasto «HO LETTO».
+  - **Tu vedi se ha letto** («✓ Letto alle 21:10»). Un tasto ti prepara il messaggio di WhatsApp «guarda l'app», da mandare tu.
+  - Il telefono delle signore non riceve da solo un avviso dall'app: per questo c'è il tasto di WhatsApp.
 - **1.122.0** (30/11, Michele: «c'è solo un filmato il primo e quando mi manda i baci» · poi, col file coi gesti più spesso: «Sta ancora troppo ferma, Karen. È ancora troppo ferma»):
   - **Karen non resta più immobile.** Prima, tra un gesto e l'altro, era un'immagine ferma. Adesso i gesti vanno in fila senza pause, e tra uno e l'altro c'è un video nuovo in cui sta sul posto ma viva: respira, sorride, sposta il peso.
   - **Quando la tocchi mentre fa un gesto**, finisce il gesto e subito dopo ti manda i baci (prima il tocco andava perso).

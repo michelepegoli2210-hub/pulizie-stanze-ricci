@@ -11687,3 +11687,63 @@ body.premium #sofiaHero.oggi-facile.tenda-chiusa:not(.nuvola-aperta) .casa-nuvol
 /* «QUESTA PAGINA:» sta da sola sulla sua riga, con i due tasti sotto (come «Prova la parte delle signore»): in maiuscolo
    su una riga sola non ci stavano più e «COME PRIMA» finiva sotto da solo */
 #sofiaHero:not(.con-dettaglio) .casa-nuvola .casa-vista-sw .cvs-t{flex-basis:100%;text-align:center}
+/* ============================================================================
+   1.123.0 · «DI' ALLE SIGNORE» (Michele, 1/12/2026: «io devo poter dire tramite l'app che cosa devono fare le donne delle
+   pulizie… altrimenti io non la userò mai»). Dalla parte sua: il foglio con le signore (.dico-*). Dalla parte loro: il
+   riquadro «Michele ti dice» in cima alla pagina (.mdm). Cose nuove: scritte da 19 in su, tasti da 52 in su.
+   ============================================================================ */
+.dico-h{font:800 26px/1.15 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;margin:0 0 6px;color:#0F172A}
+.dico-come{font:600 19px/1.35 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);margin:0 0 16px;color:#3F3F47}
+.dico-sig{margin:0 0 20px}
+.dico-nome{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:800 24px/1.1 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;text-transform:uppercase;color:#0F172A}
+.dico-nome i{font-style:normal;display:grid;place-items:center;flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:#0F172A;color:#F2C14E;font-size:21px}
+.dico-g{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;min-height:84px;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:2px solid #D6BC85;background:#FFFDF8;color:#0F172A;text-align:left;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dico-g:active{transform:translateY(1px)}
+.dico-g.pieno{background:#F5E9D0;border-color:#B98A2E}
+.dico-q{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dico-q b{font:800 21px/1.1 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;text-transform:uppercase}
+.dico-q small{font:600 19px/1.2 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);color:#5B4A2C}
+.dico-x{font:600 20px/1.3 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);color:#141417;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dico-s,.dico-stato{font:800 19px/1.25 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif}
+.dico-s.si,.dico-stato.si{color:#15803D}
+.dico-s.no,.dico-stato.no{color:#7A5A12}
+.dico-stato{margin:14px 0 8px;font-size:20px}
+.dico-v{display:flex;align-items:center;gap:10px;font:800 20px/1.2 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;color:#0F172A}
+.dico-v svg{width:28px;height:28px;flex:0 0 auto}
+.dico-eti{font:800 19px/1.2 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif !important;color:#0F172A}
+textarea.dico-ta{min-height:170px;font:600 21px/1.35 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);color:#141417}
+textarea.dico-ta::placeholder{color:#8A8170}
+.dico-parla{display:flex;align-items:center;justify-content:center;gap:10px}
+.dico-parla svg{width:28px;height:28px;flex:0 0 auto}
+/* (i tasti .big dei fogli sono a 16: qui le cose nuove restano grandi) */
+.big.dico-parla,.big.dico-manda,.big.dico-wa{min-height:60px !important;font-size:21px !important;line-height:1.2 !important}
+.big.dico-togli{min-height:52px !important;font-size:19px !important}
+h3.dico-h{font-size:26px !important;line-height:1.15 !important}
+.dico-torna{display:inline-flex;align-items:center;min-height:52px;margin:0 0 10px;padding:0 18px;border-radius:26px;border:2px solid #D6BC85;background:#FFFFFF;color:#0F172A;font:800 19px/1 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+/* dalla parte delle signore: «Michele ti dice», in cima a tutto */
+.mdm{margin:0 0 16px;padding:16px 16px 16px;border-radius:22px;border:3px solid #B98A2E;background:#FFF6DC;box-shadow:0 4px 14px rgba(120,90,20,.18);color:#141417;text-align:left}
+.mdm.letto{border-color:#86C79A;background:#F0FAF2;box-shadow:none}
+.mdm-t{display:flex;align-items:flex-start;gap:10px;font:600 19px/1.25 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif)}
+.mdm-t b{font:800 20px/1.2 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;text-transform:uppercase}
+.mdm-tt small{display:block;margin-top:2px;font:600 19px/1.2 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);color:#5B4A2C}
+.mdm-ico{flex:0 0 auto;line-height:0}
+.mdm-ico svg{display:block;width:60px;height:38px}
+.mdm-x{margin:12px 0 14px;font:700 24px/1.32 var(--f-lettura,"Plus Jakarta Sans",system-ui,sans-serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.mdm-b{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#15803D;color:#FFFFFF;font:800 22px/1 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mdm-b:active{transform:translateY(1px)}
+.mdm-b:disabled{opacity:.6}
+.mdm-ok{font:800 20px/1.25 "Jakarta Grassetto","Plus Jakarta Sans",system-ui,sans-serif;color:#15803D}
+.wa-chat .mdm{margin:8px 10px 10px}
+:root[data-theme="dark"] .dico-h,:root[data-theme="dark"] .dico-nome,:root[data-theme="dark"] .dico-eti{color:#F8FAFC}
+:root[data-theme="dark"] .dico-come{color:#D6C7A6}
+:root[data-theme="dark"] .dico-g{background:#131B2D;border-color:rgba(212,175,106,.5);color:#F8FAFC}
+:root[data-theme="dark"] .dico-g.pieno{background:#2A2214;border-color:#B98A2E}
+:root[data-theme="dark"] .dico-x,:root[data-theme="dark"] .dico-v,:root[data-theme="dark"] textarea.dico-ta{color:#F8FAFC}
+:root[data-theme="dark"] .dico-q small{color:#D6C7A6}
+:root[data-theme="dark"] .dico-s.si,:root[data-theme="dark"] .dico-stato.si,:root[data-theme="dark"] .mdm-ok{color:#6FD08F}
+:root[data-theme="dark"] .dico-s.no,:root[data-theme="dark"] .dico-stato.no{color:#F2C14E}
+:root[data-theme="dark"] .dico-torna{background:#131B2D;color:#F8FAFC;border-color:rgba(212,175,106,.5)}
+:root[data-theme="dark"] .mdm{background:#2A2214;border-color:#B98A2E;color:#F8FAFC;box-shadow:none}
+:root[data-theme="dark"] .mdm.letto{background:#12261A;border-color:#2F7D4A}
+:root[data-theme="dark"] .mdm-tt small{color:#D6C7A6}
+/* la figurina della prima pagina: fa parte delle scritte nere e maiuscole (il blocco 1.122.0 le prende già: .csf-p, .of-p) */
